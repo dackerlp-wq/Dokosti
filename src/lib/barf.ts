@@ -368,7 +368,7 @@ export function calculate(i: AnimalInput, kcalPer100g: number | null = null, kib
   const kibbleGrams = kibbleKcal > 0 && kibbleKcalPer100g ? (kibbleKcal / kibbleKcalPer100g) * 100 : null;
 
   const round5 = (g: number) => Math.max(5, Math.round(g / 5) * 5);
-  const dailyGrams = round5(rawGrams);
+  const dailyGrams = rawGrams > 0 ? round5(rawGrams) : 0;
   const pct = Math.round((dailyGrams / (i.weightKg * 1000)) * 1000) / 10;
 
   // Poznámky k životní fázi a stavu.
@@ -377,7 +377,7 @@ export function calculate(i: AnimalInput, kcalPer100g: number | null = null, kib
     if (adult > 25)
       notes.push({
         kind: "warn",
-        text: "Štěně velkého plemene: držte ho štíhlé a nepřidávejte žádný vápník ani vitamin D navíc, kost v dávce stačí. Růst hlídejte s veterinářem.",
+        text: "U štěněte velkého plemene konzultujte s veterinářem celou dávku včetně vápníku, fosforu a vitaminu D.",
       });
     notes.push({ kind: "info", text: "Štěně každé 2–3 týdny zvažte a dávku přepočítejte, roste rychle." });
   }
@@ -393,7 +393,7 @@ export function calculate(i: AnimalInput, kcalPer100g: number | null = null, kib
     idealKg: Math.round(idealKg * 10) / 10,
     kcalPerDay: Math.round(kcal),
     dailyGrams,
-    rangeGrams: [round5(rawGrams * 0.88), round5(rawGrams * 1.12)],
+    rangeGrams: rawGrams > 0 ? [round5(rawGrams * 0.88), round5(rawGrams * 1.12)] : [0, 0],
     kibbleGrams: kibbleGrams == null ? null : Math.round(kibbleGrams / 5) * 5,
     kibbleKcal: Math.round(kibbleKcal),
     pct,
@@ -460,8 +460,6 @@ const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 const has = (p: Product, ...words: string[]) => words.some((w) => fold(p.variant + " " + p.intro).includes(fold(w)));
 const packs = (gramsTotal: number, packGrams: number) => Math.max(1, Math.ceil(gramsTotal / packGrams));
 /** O kolik smí být nákup mixů pod potřebou (dávka pak o tolik klesne) a do jaké přebytku se ještě rozprostře do dávky místo zbytku do mrazáku. */
-const UNDER_TOL = 0.03;
-const SPREAD_TOL = 0.05;
 const round5 = (g: number) => Math.max(5, Math.round(g / 5) * 5);
 
 /** Výchozí podíl jedlé kosti v masité kosti, když chybí z etikety (kuřecí krk ≈ 36 %). */
@@ -516,7 +514,7 @@ const maxPeriodsFor = (product: Product, days: number, shelf = shelfDays(product
 function bagAlloc(product: Product, target: number, maxGrams: number, days: number, shelf?: number): { packs: number; grams: number; periods: number; fit: number } {
   const W = product.weightGrams;
   const k = Math.max(1, Math.round(target / W));
-  if (k * W <= maxGrams) return { packs: k, grams: k * W, periods: 1, fit: 1 };
+  if (k * W <= maxGrams) return { packs: k, grams: Math.min(target, k * W), periods: 1, fit: 1 };
   const grams = Math.max(target, W / maxPeriodsFor(product, days, shelf));
   if (grams > maxGrams || target <= 0) return { packs: 1, grams: 0, periods: 1, fit: 0 };
   const periods = Math.max(2, Math.ceil(W / grams));
@@ -550,9 +548,9 @@ function mixPacks(mixes: Product[], need: number): number[] {
   const q = new Array<number>(n).fill(1);
   const sum = () => q.reduce((s, c, idx) => s + c * mixes[idx].weightGrams, 0);
   // Moc druhů na malou potřebu: od konce ubírat, dokud zbytek pořád stačí.
-  for (let idx = n - 1; idx > 0; idx--) if (sum() - mixes[idx].weightGrams >= need * (1 - UNDER_TOL)) q[idx] = 0;
+  for (let idx = n - 1; idx > 0; idx--) if (sum() - mixes[idx].weightGrams >= need) q[idx] = 0;
   // Přidávat balení tomu druhu, kterého je zatím nejméně gramů, dokud součet nestačí.
-  while (sum() < need * (1 - UNDER_TOL)) {
+  while (sum() < need) {
     let pick = -1;
     for (let idx = 0; idx < n; idx++) {
       if (!q[idx]) continue;
@@ -675,22 +673,17 @@ function pushItem(out: DayItem[], it: DayItem) {
  * Sestaví plán na `days` dní: vybere mixy, rybu, Kosti, vnitřnosti, olej, zeleninu a u štěňat granule,
  * pak den po dni odsimuluje krmení balení po balení. Nákup je přesně tolik balení, kolik se v období načne.
  *
- * Pravidla rozpisu:
- * - mixy se střídají po celých balíčcích, nové se načne až po dojedení předchozího,
- * - zbytek pod 15 % denní dávky (nejméně 30 g) se nenačíná kvůli pár gramům: buď se přihodí k porci,
- *   nebo porce ten den o kousek klesne,
- * - ryba je vlastní balení zhruba jednou týdně (jen když balení nevydrží déle než dva dny; větší jednou za 14 dní),
- * - Kosti a vnitřnosti jsou kusové: jedou ve svém rytmu, ale vždy ze stejného sáčku, dokud se nedojí,
- * - olej, zelenina a granule jsou každý den podle průměru.
+ * Nákup se zaokrouhluje na celá balení, ale přebytek zůstává na příště.
+ * Rozpis a cena spotřeby používají skutečně rozdělená množství.
  */
 export function buildPlan(products: Product[], i: AnimalInput, days: number): Plan {
   // Do plánu jen krmivo: příslušenství (odměrky) a ostatní nekrmné věci z Navíc ven.
-  const pool = products.filter((p) => p.inStock && (p.stockQty == null || p.stockQty > 0) && p.unit !== "kg" && p.animals.includes(i.species) && !i.removed.includes(p.slug) && !containsMeat(p, i.exclude) && foodKind(p) !== "jine");
+  const pool = products.filter((p) => p.inStock && (p.stockQty == null || p.stockQty > 0) && p.weightGrams > 0 && p.unit !== "kg" && p.animals.includes(i.species) && !i.removed.includes(p.slug) && !containsMeat(p, i.exclude) && foodKind(p) !== "jine");
   const swap = (p: Product) => (i.swaps?.[p.slug] && pool.find((x) => x.slug === i.swaps[p.slug] && foodKind(x) === foodKind(p))) || p;
   // Nejdřív denní dávka (orientačně), podle ní velikost balení a počet druhů masa; pak přesný výpočet s energií zvolených mixů.
   const prelim = calculate(i);
   const prelimAnimal = prelim.dailyGrams * ((100 - prelim.composition.plant) / 100);
-  const mixes = pickMixes(pool, i, prelimAnimal, days).map(swap).filter((m, idx, arr) => arr.findIndex((x) => x.slug === m.slug) === idx);
+  const mixes = (prelimAnimal > 0 ? pickMixes(pool, i, prelimAnimal, days) : []).map(swap).filter((m, idx, arr) => arr.findIndex((x) => x.slug === m.slug) === idx);
   /** Složím si sám: základ je svalovina, k ní vždy masité kosti a vnitřnosti (játra a další). */
   const muscleBase = i.mode === "sam" && mixes.length > 0;
   const kibbleCands = pool.filter((p) => foodKind(p) === "granule");
@@ -702,29 +695,29 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   const D = result.dailyGrams;
   const comp = result.composition;
   const notes: Note[] = [];
+  if (i.beginner && i.rawShare > 0) notes.push({ kind: "info", text: "Rozpis ukazuje cílový nákup po přechodu. Jak rychle změnit stávající krmení, řešte podle tolerance zvířete a doporučení veterináře." });
   if (i.rawShare > 0) notes.push({ kind: "warn", text: "Orientační plán nákupu. Nutriční úplnost ani poměr vápníku a fosforu nelze z dostupných údajů potvrdit. U štěňat, koťat, březích a kojících zvířat řešte dávku s veterinářem. U kompletního menu použijte dávkování výrobce pro příslušnou životní fázi." });
   const adultKg = i.species === "pes" && i.stage === "mlade" ? (i.adultWeightKg ?? estimateAdultWeight(i.weightKg, i.ageMonths ?? 4)) : result.idealKg;
   const baseWord = muscleBase ? "masa" : "základu";
 
   // Rostlinná část jde mimo maso; zbytek je živočišná dávka, kterou pokrývají mixy (svalovina), ryba, kosti a vnitřnosti.
   const animalGrams = D * ((100 - comp.plant) / 100);
-  const minSplit = Math.max(30, round5(animalGrams * 0.15));
   const needAll = animalGrams * days;
 
   // Ryba: jeden den v týdnu místo masa, celá balení na zhruba sedminu dávky. Začátečníci a mláďata ji zatím nemají.
   const fishCands = pool.filter((p) => foodKind(p) === "ryba" && p.storage !== "suche");
   let fish: Product | null = null;
   let fishA: ReturnType<typeof fishAlloc> = null;
-  if (i.addons.ryba && !fishCands.length && mixes.length > 0 && !i.exclude.includes("ryby")) notes.push({ kind: "info", text: "Rybu teď nemáme skladem, omega-3 doplní rybí olej." });
+  if (i.addons.ryba && !fishCands.length && mixes.length > 0 && !i.exclude.includes("ryby")) notes.push({ kind: "info", text: "V plánu není ryba, protože vhodné balení není skladem." });
   if (i.addons.ryba && fishCands.length && (i.beginner || i.stage === "mlade") && mixes.length > 0)
-    notes.push({ kind: "info", text: i.stage === "mlade" ? "Rybí maso u mláďat zatím vynecháváme, omega-3 doplní rybí olej." : "Na začátku BARFu rybu vynecháváme, omega-3 doplní rybí olej. Rybí den přidejte po pár týdnech." });
+    notes.push({ kind: "info", text: i.stage === "mlade" ? "Kalkulačka u mláďat rybu automaticky nezařazuje." : "Při přechodu kalkulačka rybu automaticky nezařazuje." });
   if (i.addons.ryba && fishCands.length && !i.beginner && i.stage !== "mlade" && mixes.length > 0) {
     fish = choose(fishCands, (p) => fishAlloc(p, animalGrams, days)?.fit ?? 0);
     if (fish) fish = swap(fish);
     fishA = fish ? fishAlloc(fish, animalGrams, days) : null;
     if (!fishA) {
       fish = null;
-      notes.push({ kind: "info", text: days < 28 ? "Rybí balení je na 14 dní pro vaše zvíře moc velké. S dodávkou na 28 dní rybu zařadíme." : "Rybí balení je pro vaše zvíře moc velké, omega-3 doplní rybí olej." });
+      notes.push({ kind: "info", text: days < 28 ? "Rybí balení se do plánu na 14 dní nevešlo. Můžete zkusit plán na 28 dní." : "Dostupná rybí balení se do plánu nevešla." });
     }
   }
   const fishShare = fishA ? fishA.grams / needAll : 0;
@@ -744,7 +737,7 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   const boneDeclaredOnly = !muscleBase && fromMix == null && mixes.length > 0 && mixes.some(mixHasBone);
   if (boneDeclaredOnly && i.addons.kosti)
     notes.push({ kind: "info", text: "Alespoň jedna směs obsahuje kost, jejíž podíl nelze v plánu ověřit. Další masité kosti proto automaticky nepřidáváme." });
-  const boneCands = (i.addons.kosti && !boneDeclaredOnly) || muscleBase ? boneCandidates(pool, i, adultKg) : [];
+  const boneCands = mixes.length && ((i.addons.kosti && !boneDeclaredOnly) || muscleBase) ? boneCandidates(pool, i, adultKg) : [];
   const boneCap = (target: number) => Math.min((muscleBase ? 1.4 : 2.5) * target, 0.3 * needAll);
   const boneAllocFor = (p: Product) => {
     const target = rmbShareFor(p.nutrition?.bonePct ?? DEFAULT_RMB_BONE_PCT) * needAll;
@@ -754,7 +747,7 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   let bone = bone0 ? swap(bone0) : null;
   if (bone && boneAllocFor(bone).fit <= 0) bone = null;
   if (boneCands.length && !bone) notes.push({ kind: "info", text: "Sáček kostí je pro vaše zvíře na toto období moc velký, proto v plánu není. V prodejně prodáme i po kusech." });
-  if (muscleBase && !boneCands.length) notes.push({ kind: "info", text: "Vhodné masité kosti zrovna nemáme skladem, vápník proto doplní vaječné skořápky." });
+  if (muscleBase && !boneCands.length) notes.push({ kind: "info", text: "V rozpisu nejsou vhodné masité kosti. Zdroj a množství vápníku je potřeba ověřit." });
   const rmbBonePct = bone?.nutrition?.bonePct ?? DEFAULT_RMB_BONE_PCT;
   const rmbShare = bone ? rmbShareFor(rmbBonePct) : 0;
   if (bone && !muscleBase) {
@@ -821,14 +814,14 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   // Bez ryby v plánu má rybí olej jasnou přednost; s rybou rostlinný (omega-3 už je z ryby).
   const oilPref = (p: Product) => (fish ? (fishOil(p) ? 0.7 : algae(p) ? 0.6 : 1) : fishOil(p) ? 1 : algae(p) ? 0.9 : 0.3);
   // Ryba v plánu omega-3 pokrývá, olej se k ní nepřidává (kdo si misku skládá sám, si ho může zapnout).
-  const oil0 = i.addons.olej && (!fish || i.mode === "sam") ? choose(oilCands, (p) => (dailyAlloc(p, oilPerDayOf(p), days).fit > 0 ? oilPref(p) : 0)) : null;
+  const oil0 = mixes.length && i.addons.olej && (!fish || i.mode === "sam") ? choose(oilCands, (p) => (dailyAlloc(p, oilPerDayOf(p), days).fit > 0 ? oilPref(p) : 0)) : null;
   const oil = oil0 ? swap(oil0) : null;
   const oilPerDay = oil ? oilPerDayOf(oil) : 0;
   const oilDose = oil ? oilDoseOf(oil) : null;
   if (oil && oil.dose?.[i.species]?.per === "food") notes.push({ kind: "info", text: `${productName(oil)}: výrobce doporučuje podle tučnosti masa a celkový tuk v krmivu do 20 %. K tučnějšímu masu (kachna, vepřové) dávejte spodní dávku.` });
   const vegCands = pool.filter((p) => foodKind(p) === "prilohy" && has(p, "zelenin", "barfex"));
   // Přednost má zelenina s dávkováním od výrobce (dýně, řepa), aby šla spočítat do misky.
-  const veg0 = comp.plant > 0 && i.addons.zelenina ? choose(vegCands, (p) => (supplementDose(p, i.species, 10, 100) ? 1 : 0.5)) : null;
+  const veg0 = mixes.length && comp.plant > 0 && i.addons.zelenina ? choose(vegCands, (p) => (supplementDose(p, i.species, 10, 100) ? 1 : 0.5)) : null;
   const veg = veg0 ? swap(veg0) : null;
   if (comp.plant > 0 && i.addons.zelenina && !veg) notes.push({ kind: "info", text: "Sušenou zeleninu zrovna nemáme, rozmixujte mrkev, cuketu nebo dýni." });
   const vegDose = veg ? supplementDose(veg, i.species, result.idealKg, D) : null;
@@ -846,14 +839,14 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
     if (calcium) supplements.push({ product: calcium, why: "vápník místo kostí, ke svalovině nutný" });
     else notes.push({ kind: "warn", text: "Vápník (vaječné skořápky) zrovna nemáme skladem. Svalovina bez kosti ho potřebuje, stavte se pro radu v prodejně." });
   }
-  if (i.addons.doplnky) {
+  if (mixes.length && i.addons.doplnky) {
     if (!fish && !(veg && has(veg, "kelp")) && !dropped("jod")) {
       const kelp0 = choose(pool.filter((p) => foodKind(p) === "mineraly" && fold(p.variant).includes("kelp")), () => 1);
       const kelp = kelp0 ? swap(kelp0) : null;
       if (kelp) supplements.push({ product: kelp, why: "jód, když v jídelníčku není ryba" });
     }
     const bonelessShare = mixes.length ? mixes.filter((m) => !mixHasBone(m)).length / mixes.length : 0;
-    if (!muscleBase && !bone && bonelessShare >= 0.3 && !largePuppy && !dropped("vapnik")) {
+    if (!muscleBase && !bone && !boneDeclaredOnly && bonelessShare >= 0.3 && !largePuppy && !dropped("vapnik")) {
       const calcium0 = pick("mineraly", "vaječn", "vápník");
       const calcium = calcium0 ? swap(calcium0) : null;
       if (calcium) supplements.push({ product: calcium, why: "vápník k základu bez kosti" });
@@ -871,11 +864,9 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   const organAllocs = organPicks.map((o) => ({ ...o, alloc: bagAlloc(o.product, o.share * need, 1.4 * o.share * need, days) }));
   const sideGrams = (fishA?.grams ?? 0) + (boneA?.grams ?? 0) + organAllocs.reduce((sum, o) => sum + o.alloc.grams, 0);
 
-  // Mixy: počty balení tak, aby součet seděl na zbytek dávky (viz mixPacks), v rozpisu se střídají.
-  // Malý přebytek (do 5 %) se rozprostře do dávky; větší přebytek zůstane v mrazáku do příští dodávky a dávka se nemění.
+  // Celá balení pokryjí zbývající část dávky; přebytek zůstane v mrazáku.
   const mixNeed = Math.max(0, need - sideGrams);
   const mixPlan: Product[] = [];
-  let spread = true;
   if (mixes.length && mixNeed > 0) {
     const counts = mixPacks(mixes, mixNeed);
     const left = [...counts];
@@ -886,13 +877,6 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
           left[idx]--;
         }
       }
-    }
-    const mixSum = mixPlan.reduce((s, m) => s + m.weightGrams, 0);
-    const total = mixSum + sideGrams;
-    const dev = (total - need) / need;
-    spread = dev <= SPREAD_TOL;
-    if (spread && round5(total / days) !== round5(animalGrams)) {
-      notes.push({ kind: "info", text: `Nákup je zaokrouhlený na celá balení: vychází ${round5(total / days)} g masa denně místo ${round5(animalGrams)} g (${dev > 0 ? "+" : ""}${Math.round(dev * 100)} %, v běžné toleranci).` });
     }
   }
 
@@ -933,23 +917,25 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   const slots = [fishSlot, boneSlot, ...organSlots.map((o) => o.slot)].filter((x): x is Slot => x !== null);
 
   const fromBags = (bags: Pack[], grams: number, note: string, openNote: string): DayItem | null => {
-    const bag = bags.find((q) => q.left > 0);
-    if (!bag || grams <= 0) return null;
-    const opening = !touched.has(bag);
-    touched.add(bag);
-    const g = Math.min(grams, bag.left);
-    pantry.eat(bag, g);
-    const tag = [opening ? openNote : null, bag.left === 0 ? "dojíst balení" : null].filter(Boolean).join(", ");
-    return { product: bag.product, grams: round5(g), note: tag ? `${note}, ${tag}` : note };
+    let used = 0;
+    let opened = false;
+    for (const bag of bags) {
+      if (bag.left <= 0 || used >= grams) continue;
+      const take = Math.min(grams - used, bag.left);
+      opened ||= !touched.has(bag);
+      touched.add(bag);
+      pantry.eat(bag, take);
+      used += take;
+    }
+    return used > 0 ? { product: bags[0].product, grams: used, note: opened ? `${note}, ${openNote}` : note } : null;
   };
 
-  const remainingMeat = () => meatQueue.reduce((s, q) => s + q.left, 0);
   const start = new Date();
   const weekdayOf = (day: number) => WEEK_DAYS[(start.getDay() + 6 + day) % 7];
 
-  /** Maso dne z fronty: dojíst načaté, pak další v pořadí. Poslední den se dojí všechno, co zbývá (když se nákup rozprostírá). */
-  const takeMeat = (need: number, out: DayItem[], lastDay: boolean) => {
-    let rest = lastDay && spread ? Number.POSITIVE_INFINITY : need;
+  /** Dávku určuje výpočet; nákup celých balení ji nezvyšuje. */
+  const takeMeat = (need: number, out: DayItem[]) => {
+    let rest = need;
     while (rest > 0) {
       const pack = meatQueue.find((q) => q.left > 0);
       if (!pack) break;
@@ -962,15 +948,13 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
         pantry.eat(pack, g);
         rest -= g;
         tags.push("dojíst balení");
-        pushItem(out, { product: pack.product, grams: round5(g), note: tags.join(", ") });
-        if (!(lastDay && spread) && rest < minSplit) rest = 0; // kvůli drobnosti další balení neotvíráme
+        pushItem(out, { product: pack.product, grams: g, note: tags.join(", ") });
       } else {
-        let g = rest;
-        if (pack.left - g < minSplit) g = pack.left; // drobný zbytek radši přihodit než nechat
+        const g = rest;
         pantry.eat(pack, g);
         rest = 0;
         if (pack.left === 0) tags.push("dojíst balení");
-        pushItem(out, { product: pack.product, grams: round5(g), note: tags.length ? tags.join(", ") : undefined });
+        pushItem(out, { product: pack.product, grams: g, note: tags.length ? tags.join(", ") : undefined });
       }
     }
   };
@@ -978,12 +962,6 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   const schedule: DayPlan[] = Array.from({ length: days }, (_, day) => {
     const out: DayItem[] = [];
     const after: DayItem[] = [];
-    const remDays = days - day;
-    const lastDay = day === days - 1;
-    // Denní cíl se přepočítává ze zbytku, aby se úpravy porcí vyrovnaly a všechno koupené se snědlo.
-    // Když je nákup o víc než pár procent větší než potřeba, krmí se cílová dávka a přebytek zůstane v mrazáku.
-    const evenly = (remainingMeat() + slots.reduce((s, x) => s + x.remaining, 0)) / remDays;
-    const dailyTotal = spread ? evenly : Math.min(evenly, animalGrams);
 
     let fromSlots = 0;
     for (const s of slots) {
@@ -994,7 +972,7 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
       s.remaining = Math.max(0, s.remaining - it.grams);
       (s.withMeat ? after : out).push(it);
     }
-    takeMeat(Math.max(0, dailyTotal - fromSlots), out, lastDay);
+    takeMeat(Math.max(0, animalGrams - fromSlots), out);
     out.push(...after);
     if (oil) out.push({ product: oil, grams: 0, note: `${fmtDose(oilPerDay)} ${oilDose?.unit ?? "ml"}` });
     if (veg) out.push(vegDry ? { product: veg, grams: 0, note: "podle návodu na obalu" } : { product: veg, grams: round5(vegPerDay) });
@@ -1024,22 +1002,19 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
     items.push({ product, qty, gramsPerDay: used / days, usedGrams: used, leftoverGrams: Math.max(0, qty * product.weightGrams - used), periods, portionText, role, why });
   };
   const addSlot = (s: Slot | null, role: Reco["role"], why: string) => s && add(s.product, role, why, perWeekText(s.feed.count, s.feed.per), s.periods);
-  const mixUsed = mixes.reduce((s, m) => s + (pantry.used.get(m.slug) ?? 0), 0);
-  const mixDaily = mixUsed / days;
   const boughtMixes = mixes.filter((m) => (pantry.opened.get(m.slug) ?? 0) > 0).length;
   const baseWhy = muscleBase
     ? boughtMixes > 1 ? "svalovina, druhy střídejte" : "svalovina, základ misky"
     : boughtMixes > 1 ? "druhy střídejte po celých balíčcích" : i.beginner || i.stage === "mlade" ? "jeden druh masa na začátek" : "základ misky";
-  mixes.forEach((m) => add(m, "zaklad", baseWhy, `~${round5(mixDaily)} g denně${boughtMixes > 1 ? " dohromady" : ""}`));
+  mixes.forEach((m) => add(m, "zaklad", baseWhy, `Ø ${Math.round((pantry.used.get(m.slug) ?? 0) / days)} g denně za období`));
   addSlot(fishSlot, "ryba", "jeden den v týdnu místo masa, omega-3");
-  addSlot(boneSlot, "kosti", (muscleBase ? "vápník, místo části masa" : "místo části porce") + (i.beginner ? ", přidávejte až od 2. týdne" : ""));
+  addSlot(boneSlot, "kosti", (muscleBase ? "vápník, místo části masa" : "místo části porce"));
   // Rekreační kost pro psy nad 10 kg, mimo dávku.
-  if (i.addons.rekreacni && i.species === "pes" && adultKg >= 10 && i.stage !== "mlade") {
+  if (mixes.length && i.addons.rekreacni && i.species === "pes" && adultKg >= 10 && i.stage !== "mlade") {
     const rec = choose(pool.filter((p) => foodKind(p) === "rekreacni" && (p.nutrition?.boneClass === "rekreacni" || has(p, "žebr", "morkov"))), () => 1);
     if (rec) items.push({ product: rec, qty: 1, gramsPerDay: 0, usedGrams: 0, leftoverGrams: 0, periods: Math.max(1, Math.round(28 / days)), portionText: "na okusování, nepočítá se do dávky", role: "rekreacni", why: "jen pod dohledem" });
   }
-  const later = (week: number) => (i.beginner ? `, přidávejte až od ${week}. týdne` : "");
-  organSlots.forEach((o, idx) => addSlot(o.slot, "vnitrnosti", o.why + later(3 + Math.min(1, idx))));
+  organSlots.forEach((o) => addSlot(o.slot, "vnitrnosti", o.why));
   const daily = (product: Product, gpd: number, role: Reco["role"], why: string, text: string) => {
     const { qty, used, periods } = dailyAlloc(product, gpd, days);
     items.push({ product, qty, gramsPerDay: gpd, usedGrams: used, leftoverGrams: Math.max(0, qty * product.weightGrams - used), periods, portionText: text, role, why });
@@ -1065,12 +1040,12 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   if (mixes.length && longPack)
     notes.push({ kind: "info", text: "Balení vystačí na víc než dva dny. Po dovezení ho nakrájejte ještě zmrzlé (nebo jen povolené v lednici) na denní porce a vraťte do mrazáku. Večer před krmením vždy přendejte jednu porci do lednice. Mražené maso vydrží rok." });
   const baseName = i.mode === "sam" ? "vhodnou svalovinu" : "vhodné maso s kostí";
-  if (!mixes.length) notes.push({ kind: "warn", text: `${i.exclude.length ? "Po vyřazení nevhodných druhů masa" : "Pro tuto kombinaci"} zrovna nemáme skladem ${baseName}. Stavte se v prodejně, poskládáme set spolu.` });
+  if (i.rawShare > 0 && !mixes.length) notes.push({ kind: "warn", text: `${i.exclude.length ? "Po vyřazení nevhodných druhů masa" : "Pro tuto kombinaci"} zrovna nemáme skladem ${baseName}. Stavte se v prodejně, poskládáme set spolu.` });
 
   // Zbytek mixů do mrazáku: u pravidelných dodávek se po pár dodávkách nastřádá celé balení.
   const mixLeft = items.filter((it) => it.role === "zaklad").reduce((s, it) => s + it.leftoverGrams, 0);
   const smallestMix = Math.min(...mixes.map((m) => m.weightGrams));
-  if (!spread && mixLeft >= 100) {
+  if (mixLeft >= 100) {
     const every = Math.ceil(smallestMix / mixLeft);
     const left = mixLeft >= 1000 ? `${(Math.round(mixLeft / 100) / 10).toFixed(1).replace(".", ",")} kg` : `${Math.round(mixLeft / 10) * 10} g`;
     notes.push({ kind: "info", text: `Balení jsou na ${days} dní o něco větší, než zvíře sní: zbyde ~${left} masa, nechte ho v mrazáku na příště. ${every >= 2 && every <= 12 ? `Při pravidelných dodávkách si zhruba každou ${every}. dodávku v účtu zmenšete o jedno balení.` : ""}`.trim() });
@@ -1252,10 +1227,10 @@ export function planCoverage(plan: Plan, extras: Reco[] = []): CoverageRow[] {
     row(
       "jod",
       "Jód",
-      inPlan((it) => it.role === "ryba" || (it.role === "doplnek" && kelpP(it.product))),
-      fishInBase,
-      inExtras((it) => it.role === "ryba" || (it.role === "doplnek" && kelpP(it.product))),
-      "mořská řasa (kelpa), když v misce není ryba",
+      inPlan((it) => it.role === "doplnek" && kelpP(it.product)),
+      [],
+      inExtras((it) => it.role === "doplnek" && kelpP(it.product)),
+      "obsah jódu z dostupných údajů nelze ověřit",
     ),
   ];
   if (plan.input.species === "kocka")

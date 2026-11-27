@@ -11,7 +11,7 @@ import { PlanCoverage } from "@/components/barf/plan-coverage";
 import { useCart } from "@/components/cart/cart-context";
 import { ProductImage } from "@/components/product/product-image";
 import { Button } from "@/components/ui/button";
-import { type Activity, type AnimalInput, bowlTargets, buildPlan, containsMeat, type DropKey, FULL_ADDONS, foodKind, newAnimal, type Plan, type Reco, seniorAgeYears, shelfDays, type Stage } from "@/lib/barf";
+import { type Activity, type AnimalInput, buildPlan, containsMeat, type DropKey, type FeedMode, FULL_ADDONS, foodKind, newAnimal, type Plan, type Reco, seniorAgeYears, shelfDays, type Stage } from "@/lib/barf";
 import { MEAT_LABEL, MEATS, type MeatKey, type Product, productName } from "@/lib/catalog";
 import { ageMonths, emptyPet, type FeedingNow, type PetProfile } from "@/lib/club";
 import { savePlan } from "@/lib/cart-plan";
@@ -67,28 +67,20 @@ const plural = (n: number, one: string, few: string, many: string) => (n === 1 ?
 const dec = (n: number) => (Math.round(n * 10) / 10).toLocaleString("cs-CZ");
 const kgText = (g: number) => (g >= 1000 ? `${dec(g / 1000)} kg` : `${Math.round(g / 5) * 5} g`);
 
-/**
- * Plán jen z toho, co je opravdu skladem: buildPlan bere zboží s příznakem skladem, tady se navíc
- * vyřadí položky, kterých by plán chtěl víc kusů, než sklad eviduje (pak vybere jiný mix).
- * Když by po vyřazení nezbyl žádný základ, zůstane původní plán a upozornění dá stav skladu v pokladně.
- */
+/** Přepočítá plán bez položek, na které nestačí sklad. Každý průchod vyřadí další položku. */
 function planInStock(products: Product[], input: AnimalInput, days: number): Plan {
-  let removed = [...input.removed];
-  let plan = buildPlan(products, input, days);
-  for (let k = 0; k < 4; k++) {
-    const over = plan.items.filter((i) => i.product.stockQty != null && i.qty > i.product.stockQty).map((i) => i.product.slug);
-    if (!over.length) break;
-    const next = buildPlan(products, { ...input, removed: [...removed, ...over] }, days);
-    if (!next.items.some((i) => i.role === "zaklad")) break;
-    removed = [...removed, ...over];
-    plan = next;
+  const removed = new Set(input.removed);
+  for (;;) {
+    const plan = buildPlan(products, { ...input, removed: [...removed] }, days);
+    const over = plan.items.filter(({ product, qty }) => product.stockQty != null && qty > product.stockQty);
+    if (!over.length) return plan;
+    over.forEach(({ product }) => removed.add(product.slug));
   }
-  return plan;
 }
 
 /** Odpovídá mix zvolenému druhu masa? Ostatní produkty (játra, ryba, doplňky) volba nefiltruje. */
-function meatFits(p: Product, meat: Meat) {
-  if (meat === "mix" || foodKind(p) !== "mix") return true;
+function meatFits(p: Product, meat: Meat, mode: FeedMode) {
+  if (meat === "mix" || foodKind(p) !== (mode === "sam" ? "sval" : "mix")) return true;
   const m = p.meats ?? [];
   if (meat === "drubez") return m.some((x) => POULTRY.includes(x));
   if (meat === "hovezi") return m.includes("hovezi") && !m.includes("kureci");
@@ -112,7 +104,7 @@ function itemKey(i: Reco): ItemKey {
 function alternativesFor(key: ItemKey, plan: Plan, pool: Product[]): Product[] {
   const inPlan = new Set(plan.items.map((i) => i.product.slug));
   const fits: Partial<Record<ItemKey, (p: Product) => boolean>> = {
-    zaklad: (p) => foodKind(p) === "mix",
+    zaklad: (p) => foodKind(p) === (plan.input.mode === "sam" ? "sval" : "mix"),
     ryba: (p) => foodKind(p) === "ryba",
     kosti: (p) => foodKind(p) === "kost",
     jatra: (p) => foodKind(p) === "vnitrnosti" && /játr|jatr/.test(txt(p)),
@@ -180,6 +172,7 @@ export function FeedingCalculator({
   const router = useRouter();
   const cart = useCart();
   const [step, setStep] = useState(1);
+  const [feedMode, setFeedMode] = useState<FeedMode>("mixy");
   const [species, setSpecies] = useState<Species>("pes");
   const [name, setName] = useState("");
   const [kg, setKg] = useState(20);
@@ -270,22 +263,24 @@ export function FeedingCalculator({
       activity: ACT_INPUT[act],
       neutered,
       beginner: newbie && meat !== "mix",
-      mode: "mixy",
+      mode: feedMode,
       addons: { ...FULL_ADDONS, ryba: !exclude.includes("ryby") && !off.includes("ryba"), kosti: !off.includes("kosti"), olej: !off.includes("olej") },
       exclude,
       drop,
       swaps,
     }),
-    [species, name, kg, stage, ageM, act, neutered, newbie, meat, exclude, off, drop, swaps],
+    [species, name, kg, stage, ageM, act, neutered, newbie, meat, exclude, off, drop, swaps, feedMode],
   );
-  /** Plán z nabídky omezené na zvolené maso; když žádný mix neodpovídá, z celé nabídky. */
   const { plan, meatMissing } = useMemo(() => {
-    // Výchozí maso podle zkušenosti (nováček drůbež), náhrady, které si zákazník vybral, platí vždy.
     const chosen = new Set(Object.values(swaps));
-    const pool = products.filter((p) => meatFits(p, meat) || chosen.has(p.slug));
-    const fits = pool.some((p) => foodKind(p) === "mix" && p.inStock && p.animals.includes(species) && !containsMeat(p, exclude));
-    return { plan: planInStock(fits ? pool : products, input, days), meatMissing: !fits };
-  }, [products, meat, input, days, species, exclude, swaps]);
+    const pool = products.filter((p) => meatFits(p, meat, feedMode) || chosen.has(p.slug));
+    const preferred = planInStock(pool, input, days);
+    if (meat === "mix" || preferred.items.some((item) => item.role === "zaklad")) {
+      return { plan: preferred, meatMissing: false };
+    }
+    const fallback = planInStock(products, input, days);
+    return { plan: fallback, meatMissing: fallback.items.some((item) => item.role === "zaklad") };
+  }, [products, meat, input, days, swaps, feedMode]);
 
   /** Balení na víc dodávek (játra, olej): v dalších dodávkách jen každou N., nejvýš po dobu trvanlivosti. */
   const everyNth = useMemo(() => {
@@ -328,17 +323,19 @@ export function FeedingCalculator({
   }, [interval, rotate, plan, input, days, everyNth]);
   const r = plan.result;
   const base = plan.items.filter((i) => i.role === "zaklad");
-  const basePack = base[0]?.product.weightGrams ?? 1000;
+  const rawRoles: ReadonlySet<Reco["role"]> = new Set(["zaklad", "kosti", "vnitrnosti", "ryba"]);
+  const plannedRaw = plan.items.filter((item) => rawRoles.has(item.role)).reduce((grams, item) => grams + item.usedGrams, 0);
+  const targetRaw = r.dailyGrams * (1 - r.composition.plant / 100) * days;
+  const canBuyPlan = base.length > 0 && plannedRaw + 1 >= targetRaw;
 
   const ageLabel = ageM < 12 ? plural(ageM, "měsíc", "měsíce", "měsíců") : plural(Math.round(ageM / 12), "rok", "roky", "let");
   const ageValue = ageM < 12 ? ageM : Math.round(ageM / 12);
   const stageLabel = stage === "mlade" ? (dog ? "Štěně" : "Kotě") : stage === "senior" ? "Senior" : "Dospělý";
   const weighImg = dog ? M(stage === "mlade" ? "vek-stene" : stage === "senior" ? "vek-senior" : "vek-dospely") : M("kocka-miska");
-  const rule = dog ? (stage === "mlade" ? "u štěňat se běžně uvádí 4–6 %" : "běžně se uvádí 2–3 %") : stage === "mlade" ? "u koťat se běžně uvádí 4–10 %" : "běžně se uvádí 2–4 %";
   const sub = interval > 0;
   const gone = [...off, ...drop];
   /** Čím jde nahrazovat: všechno skladem pro dané zvíře a bez zakázaného masa (i jiné druhy masa než výchozí). */
-  const altPool = products.filter((p) => p.inStock && p.unit !== "kg" && p.animals.includes(species) && !containsMeat(p, exclude));
+  const altPool = products.filter((p) => p.inStock && (p.stockQty == null || p.stockQty > 0) && p.unit !== "kg" && p.animals.includes(species) && !containsMeat(p, exclude));
   /** Balení na víc dodávek: v předplatném chodí jen každou N. dodávku, běžná dodávka je tedy levnější než první. */
   const occasional = plan.items.filter((i) => everyNth[i.product.slug]);
   const regularTotal = plan.items.filter((i) => !everyNth[i.product.slug]).reduce((n, i) => n + i.qty * i.product.priceCzk, 0);
@@ -367,6 +364,13 @@ export function FeedingCalculator({
   };
 
   async function order() {
+    if (!canBuyPlan) return;
+    if (!sub && plan.items.some(({ product, qty }) =>
+      product.stockQty != null && qty + (cart.lines.find((line) => line.slug === product.slug)?.qty ?? 0) > product.stockQty,
+    )) {
+      setSaveNote("Některé balení už máte v košíku. Pro oba nákupy dohromady není dost kusů skladem.");
+      return;
+    }
     setPending(true);
     setSaveNote("");
     // Přihlášenému se profil zvířete uloží (nebo aktualizuje) v účtu; objednávku chyba uložení nezastaví.
@@ -391,7 +395,7 @@ export function FeedingCalculator({
       ).catch(() => null);
       if (!res?.ok) setSaveNote("Profil se nepodařilo uložit, objednávka ale pokračuje.");
     }
-    cart.clear();
+    if (sub) cart.clear();
     plan.items.forEach((i) => cart.add(i.product.slug, i.qty));
     savePlan({
       forName: acc,
@@ -625,17 +629,23 @@ export function FeedingCalculator({
               <div className="flex items-center justify-center gap-4 sm:gap-8 lg:justify-start">
                 <Image src={dog ? M("vendy-miska") : M("kocka-miska")} alt="" width={160} height={200} className="h-28 w-auto shrink-0 sm:h-44 lg:h-50" aria-hidden />
                 <div className="flex min-w-0 max-w-[480px] flex-col gap-1 sm:gap-1.5">
-                  <p className="text-[15px] text-muted sm:text-[17px]">{nom.charAt(0).toUpperCase() + nom.slice(1)} potřebuje denně</p>
+                  <p className="text-[15px] text-muted sm:text-[17px]">Orientační porce pro {acc}</p>
                   <p className="font-display text-[clamp(52px,15vw,88px)] leading-none font-black text-green">{r.dailyGrams} g</p>
                   <p className="text-[14px] text-ink sm:text-[16px]">
-                    {r.mealsPerDay} {plural(r.mealsPerDay, "porce", "porce", "porcí")} po {Math.round(r.dailyGrams / r.mealsPerDay / 5) * 5} g · balení {kgText(basePack)} vydrží {dec(basePack / r.dailyGrams)} dne · {kgText(r.dailyGrams * 7)} týdně
+                    {r.mealsPerDay} {plural(r.mealsPerDay, "porce", "porce", "porcí")} po přibližně {Math.round(r.dailyGrams / r.mealsPerDay)} g · {kgText(r.dailyGrams * 7)} týdně
                   </p>
                   <p className="text-[13px] text-muted sm:text-small">
-                    {dec(r.pct)} % váhy denně, {rule}. Po 2 až 4 týdnech {dog ? "psa" : "kočku"} zvažte a dávku upravte.
+                    {dec(r.pct)} % hmotnosti denně. {r.energyMode ? "Výpočet vychází z energie uvedené výrobcem." : "Energie krmiva je odhadnutá."}
                   </p>
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Základ balíčku">
+                <button type="button" className={chip(feedMode === "mixy")} aria-pressed={feedMode === "mixy"} onClick={() => { setFeedMode("mixy"); setSwaps({}); setOpenItem(null); }}>Masové směsi</button>
+                <button type="button" className={chip(feedMode === "sam")} aria-pressed={feedMode === "sam"} onClick={() => { setFeedMode("sam"); setSwaps({}); setOpenItem(null); }}>Složím ze svaloviny</button>
+                {dog && <Link href="/rada/barf/kompletni" className="px-2 py-2 text-small font-semibold text-brick-text underline">Hotové kompletní BARF</Link>}
+              </div>
+              {dog && <p className="-mt-4 text-small text-muted">U kompletního menu se řiďte dávkováním výrobce pro dospělého psa nebo štěně.</p>}
               <div className="flex flex-col gap-4 rounded-panel border border-line bg-white p-4 sm:p-6">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <h2 className="font-display text-[24px] font-semibold text-green sm:text-[28px]">
@@ -646,7 +656,8 @@ export function FeedingCalculator({
                   </span>
                 </div>
                 {exclude.length > 0 && <p className="-mt-2 text-small text-muted">Bez masa: {exclude.map((k) => MEAT_LABEL[k].toLowerCase()).join(", ")}. Hlídáme i směsi a vnitřnosti.</p>}
-                {meatMissing && <p className="-mt-2 text-small text-brick-text">Vhodné maso zrovna nemáme skladem, v balíčku je náhrada.</p>}
+                {meatMissing && <p className="-mt-2 text-small text-brick-text">Zvoleného druhu masa není dost na celé období. Balíček proto používá jiný povolený druh.</p>}
+                {base.length > 0 && !canBuyPlan && <p role="status" className="rounded-control bg-paper px-3 py-2 text-small text-brick-text">Balíček nepokryje celé zvolené období. Zkuste kratší interval nebo jiný základ.</p>}
                 {plan.items.length === 0 ? (
                   <p>Pro tuto kombinaci zrovna nemáme skladem vhodné maso. Napište nám níže, poskládáme balíček spolu.</p>
                 ) : (
@@ -780,20 +791,6 @@ export function FeedingCalculator({
                     </span>
                   </p>
                 )}
-                {newbie && (
-                  <ol className="grid grid-cols-3 gap-2">
-                    {[
-                      ["1. týden", "jen jeden druh masa"],
-                      ["2. týden", "játra po malých kouscích"],
-                      ["3. týden", "rybí den"],
-                    ].map(([w, t]) => (
-                      <li key={w} className="rounded-control border border-line px-2.5 py-2 text-[12px] text-muted sm:px-3 sm:py-2.5 sm:text-[13px]">
-                        <b className="block text-brick-text">{w}</b>
-                        {t}
-                      </li>
-                    ))}
-                  </ol>
-                )}
               </div>
             </div>
 
@@ -848,7 +845,7 @@ export function FeedingCalculator({
                 </p>
                 <Image src={M("cerveny-taska")} alt="" width={90} height={96} className="h-20 w-auto shrink-0 sm:h-24" aria-hidden />
               </div>
-              <Button variant="action" size="lg" onClick={order} disabled={pending || plan.items.length === 0} className="w-full">
+              <Button variant="action" size="lg" onClick={order} disabled={pending || !canBuyPlan} className="w-full">
                 {sub ? "Objednat pravidelně" : "Vložit do košíku"}
               </Button>
               {user ? (
@@ -869,7 +866,7 @@ export function FeedingCalculator({
                 {(
                   [
                     ["proc", "Co v balíčku je a proč", "Pro ty, kdo s BARFem začínají"],
-                    ["rozpis", "Podrobný rozpis", "Gramy po složkách a energie"],
+                    ["rozpis", "Rozpis vybraného balíčku", "Množství podle produktů"],
                     ["rada", "Chci poradit", "Napište nám, projdeme plán s vámi"],
                   ] as const
                 ).map(([id, title, subtitle]) => {
@@ -895,28 +892,23 @@ export function FeedingCalculator({
                               <thead>
                                 <tr className="text-left text-eyebrow text-muted uppercase">
                                   <th className="px-3 py-2.5 font-semibold">Složka</th>
-                                  <th className="px-3 py-2.5 text-right font-semibold">Podíl</th>
                                   <th className="px-3 py-2.5 text-right font-semibold">Denně</th>
                                   <th className="px-3 py-2.5 text-right font-semibold">Týdně</th>
                                 </tr>
                               </thead>
                               <tbody>
-                                {bowlTargets(plan).map((t) => (
-                                  <tr key={t.key} className="border-t border-line">
-                                    <td className="px-3 py-2.5">
-                                      <span className="font-semibold text-ink">{t.label}</span>
-                                      {t.hint && <span className="block text-[13px] text-muted">{t.hint}</span>}
-                                    </td>
-                                    <td className="px-3 py-2.5 text-right text-muted">{t.pct == null ? "" : `${t.pct.toLocaleString("cs-CZ")} %`}</td>
-                                    <td className="px-3 py-2.5 text-right font-bold text-green">{t.perDay}</td>
-                                    <td className="px-3 py-2.5 text-right text-muted">{t.perWeek}</td>
+                                {plan.items.map((item) => (
+                                  <tr key={item.product.slug} className="border-t border-line">
+                                    <td className="px-3 py-2.5 font-semibold text-ink">{productName(item.product)}</td>
+                                    <td className="px-3 py-2.5 text-right font-bold text-green">{item.product.storage === "mrazene" && item.usedGrams > 0 ? `Ø ${Math.round(item.usedGrams / days)} g` : item.portionText}</td>
+                                    <td className="px-3 py-2.5 text-right text-muted">{item.product.storage === "mrazene" && item.usedGrams > 0 ? kgText(item.usedGrams * 7 / days) : "—"}</td>
                                   </tr>
                                 ))}
                               </tbody>
                             </table>
                           </div>
                           <p className="text-small text-muted">
-                            {r.kcalPerDay} kcal denně{r.energyMode ? "" : " při běžné hustotě syrové stravy 150 kcal na 100 g"}. {ZASADY}
+                            {r.kcalPerDay} kcal denně{r.energyMode ? "" : " při běžné hustotě syrové stravy 150 kcal na 100 g"}. Rozpis vychází z vybraných položek. {ZASADY}
                           </p>
                         </div>
                       )}
@@ -930,12 +922,11 @@ export function FeedingCalculator({
                 })}
               </div>
 
-              {plan.notes.some((n) => n.kind === "warn") && (
+              {plan.notes.length > 0 && (
                 <ul className="space-y-1 text-small text-brick-text">
                   {plan.notes
-                    .filter((n) => n.kind === "warn")
                     .map((n) => (
-                      <li key={n.text}>{n.text}</li>
+                      <li key={n.text} className={n.kind === "warn" ? "text-brick-text" : "text-muted"}>{n.text}</li>
                     ))}
                 </ul>
               )}
