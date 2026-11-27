@@ -2,9 +2,7 @@
  * Co je v syrovém mase podle složení od výrobce, a co do BARF jídelníčku obvykle patří navíc.
  *
  * Zásada: tvrdíme jen to, co výrobce uvádí ve složení. Žádné procento se nedopočítává ani neodhaduje
- * („kuře včetně kostí“ znamená, že kost je ve složení, ne kolik jí je). Mražené maso a směsi v nabídce
- * nejsou kompletní krmivo, proto se nikde nepíše „kompletní“ ani „vyvážený“; říkáme jen, co ve složení je,
- * a co se podle obecných zásad syrového krmení přidává zvlášť.
+ * („kuře včetně kostí“ znamená, že kost je ve složení, ne kolik jí je). U surovin bez deklarované nutriční úplnosti uvádíme složení a obecné zásady pro sestavení dávky.
  */
 import type { Product } from "@/lib/catalog";
 
@@ -76,4 +74,4 @@ export function coPridat(s: Slozeni): string[] {
 
 /** Jedna věta, kterou opakujeme všude, kde z masa skládáme jídelníček (plán, PDF, kalkulačka, produkt). */
 export const ZASADY =
-  "Jídelníček skládáme podle obecných zásad syrového krmení: svalovina, kost, játra, další vnitřnosti, ryba nebo olej a jód. Mražené maso a směsi nejsou kompletní krmivo a plán nenahrazuje výživový rozbor, přesný jídelníček pro konkrétní zvíře sestaví veterinář.";
+  "Jídelníček skládáme podle obecných zásad syrového krmení: svalovina, kost, játra, další vnitřnosti, ryba nebo olej a jód. Plán je orientační a úplnost domácí dávky ověří veterinář. Kompletní menu dávkujte podle výrobce.";

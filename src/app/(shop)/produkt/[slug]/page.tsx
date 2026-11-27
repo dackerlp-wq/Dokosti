@@ -109,7 +109,7 @@ export default async function ProductPage({ params }: Props) {
   ].filter((n): n is { value: string; label: string } => Boolean(n));
   const facets = productFacets(product);
   // Syrové maso: co je ve složení a co do BARF misky obvykle patří zvlášť (bez hodnocení, jen podle složení).
-  const skladba = slozeni(product);
+  const skladba = product.nutrition?.isComplete ? null : slozeni(product);
   const pridat = skladba ? coPridat(skladba) : [];
   // Sekce pod nákupem se střídají papírová / bílá (nákup nahoře je bílý), v pořadí, v jakém se zobrazí.
   const withPct = facts.ingredients.filter((i) => i.pct !== undefined && i.pct >= 1).slice(0, 6);
