@@ -264,7 +264,7 @@ export function FeedingCalculator({
       neutered,
       beginner: newbie && meat !== "mix",
       mode: feedMode,
-      addons: { ...FULL_ADDONS, ryba: !exclude.includes("ryby") && !off.includes("ryba"), kosti: !off.includes("kosti"), olej: !off.includes("olej") },
+      addons: { ...FULL_ADDONS, ryba: !exclude.includes("ryby") && !off.includes("ryba"), kosti: !off.includes("kosti"), olej: false, doplnky: false },
       exclude,
       drop,
       swaps,
@@ -931,7 +931,7 @@ export function FeedingCalculator({
                 </ul>
               )}
               <p className="text-center text-[13px] text-muted lg:text-left">
-                Orientační odhad energie a množství pro zdravé zvíře. Úplnost domácí dávky a vhodnost pro konkrétní zvíře ověří veterinář. Dávku kompletního menu určují pokyny výrobce.
+                Orientační nákup pro zdravé zvíře. Oleje a minerální doplňky volte podle složení celé dávky s veterinářem. U kompletního menu použijte dávkování výrobce.
               </p>
               <p className="flex items-center justify-center gap-1.5 text-small text-muted lg:justify-start">
                 <Check className="size-4 text-green" strokeWidth={1.75} aria-hidden /> Plán se nikam neukládá, dokud neobjednáte.

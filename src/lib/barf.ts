@@ -834,7 +834,7 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   const pick = (kind: FoodKind, ...words: string[]) => choose(pool.filter((p) => foodKind(p) === kind && has(p, ...words)), () => 1);
   const largePuppy = i.species === "pes" && i.stage === "mlade" && adultKg > 25;
   // Svalovina bez masitých kostí: vápník je nutná součást dávky, ne volitelný doplněk.
-  if (muscleBase && !bone && !largePuppy) {
+  if (muscleBase && !bone && !largePuppy && i.addons.doplnky) {
     const calcium = pick("mineraly", "vaječn", "vápník");
     if (calcium) supplements.push({ product: calcium, why: "vápník místo kostí, ke svalovině nutný" });
     else notes.push({ kind: "warn", text: "Vápník (vaječné skořápky) zrovna nemáme skladem. Svalovina bez kosti ho potřebuje, stavte se pro radu v prodejně." });
