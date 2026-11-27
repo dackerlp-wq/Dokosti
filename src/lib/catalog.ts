@@ -23,7 +23,7 @@ export const LINE_INFO: Record<LineSlug, Line> = {
     name: "BARF směsi",
     tagline: "Maso a vnitřnosti v jednom balení, většinou i s kostí.",
     description:
-      "Mleté směsi masa a vnitřností, u většiny i s kostí. Co přesně v které směsi je, vidíte u produktu podle složení od výrobce. Směsi nejsou kompletní krmivo: játra, rybu nebo olej a doplňky přidáte zvlášť, kolik čeho, spočítá plán Krmení na míru.",
+      "Kompletní mražená menu podle výrobce a masové směsi pro vlastní skladbu misky. U každého produktu najdete složení a pokyny k použití.",
   },
   maso: {
     slug: "maso",
@@ -109,7 +109,8 @@ export type MlskyKind = (typeof MLSKY_KINDS)[number];
 /** Podkategorie řady Granule a konzervy. */
 export const GRANULE_KINDS = ["granule", "konzervy"] as const;
 export type GranuleKind = (typeof GRANULE_KINDS)[number];
-export type ProductKind = NavicKind | MasoKind | MlskyKind | GranuleKind;
+const BARF_TYPES = ["kompletni", "masove-smesi"] as const;
+type BarfType = (typeof BARF_TYPES)[number];
 
 /** Řady, které se dělí podle druhu (sloupec kind). Ostatní (BARF mixy, Masité kosti) se dělí podle masa. */
 export const LINE_KINDS: Partial<Record<LineSlug, readonly ProductKind[]>> = { maso: MASO_KINDS, mlsky: MLSKY_KINDS, navic: NAVIC_KINDS, granule: GRANULE_KINDS };
@@ -119,14 +120,18 @@ export function isLineKind(line: LineSlug, v: string | null | undefined): v is P
 }
 
 /** Popisek do menu a filtru, nadpis podkategorie a krátký popis. */
-export const KIND_INFO: Record<ProductKind, { label: string; title: string; text: string }> = {
+export type ProductKind = NavicKind | MasoKind | MlskyKind | GranuleKind;
+
+export const KIND_INFO: Record<ProductKind | BarfType, { label: string; title: string; text: string }> = {
+  kompletni: { label: "kompletní BARF", title: "Kompletní BARF", text: "Mražená menu označená výrobcem jako kompletní krmivo. Vyberte podle druhu zvířete a životní fáze." },
+  "masove-smesi": { label: "masové směsi", title: "Masové směsi", text: "Směsi masa, kostí, drobů nebo zeleniny pro sestavení dávky podle složení výrobku." },
   oleje: { label: "oleje", title: "Oleje", text: "Rybí a rostlinné oleje do misky. Zdroj omega-3 mastných kyselin pro dny, kdy v misce není ryba." },
   mineraly: { label: "minerály, řasy a vitamíny", title: "Minerály, řasy a vitamíny", text: "Vápník z vaječných skořápek místo kostí, mořské řasy jako zdroj jódu, vitamíny a kvasnice. Dávkuje se po lžičkách podle obalu." },
   prilohy: { label: "přílohy a zelenina", title: "Přílohy a zelenina", text: "Sušená zelenina, pohanka a rýže pro BARF s rostlinnou složkou." },
   ostatni: { label: "kolagen, štěňata a pomůcky", title: "Kolagen, štěňata a pomůcky", text: "Kolagen a další doplňky, mléko pro štěňata, aktivní uhlí do lékárničky a odměrka." },
-  svalovina: { label: "svalovina", title: "Svalovina", text: "Maso bez kosti, srdce, žaludky a dršťky. Základ misky pro ty, kdo si ji skládají sami." },
+  svalovina: { label: "svalovina", title: "Svalovina", text: "Samostatná svalovina bez kosti. Základ misky pro ty, kdo si ji skládají sami." },
   kosti: { label: "maso s kostí", title: "Maso s kostí", text: "Mleté maso i s kostí (kuře, krůta, kachna, jehně) a celé krky, křídla a stehna, vždy syrové. Vnitřnosti v nich nejsou, přidávají se zvlášť." },
-  vnitrnosti: { label: "vnitřnosti", title: "Vnitřnosti", text: "Játra, ledvinky a droby. Menší část misky, obvykle se uvádí kolem 10 % dávky, z toho játra zhruba polovina." },
+  vnitrnosti: { label: "vnitřnosti", title: "Vnitřnosti", text: "Samostatná játra, ledvinky, srdce, žaludky, dršťky a vemeno. Každý výrobek má ve skladbě dávky jinou úlohu." },
   ryby: { label: "ryby", title: "Ryby", text: "Losos, šproty a mořské ryby. Obvykle jednou týdně místo porce masa." },
   pamlsky: { label: "pamlsky", title: "Pamlsky", text: "Sušené maso a vnitřnosti na odměnu a výcvik, pro psy i kočky." },
   zvykani: { label: "žvýkání", title: "Žvýkání", text: "Buvolí rohy, jelení paroží, uši, kůže a dřevo na dlouhé hryzání. Podávejte pod dohledem." },
@@ -144,11 +149,14 @@ export function isNavicKind(v: string): v is NavicKind {
  * Podkategorie řady: u řad s druhy (LINE_KINDS) podle sloupce kind, u BARF mixů a kostí podle druhu masa.
  * Adresa je vždy /rada/[řada]/[klíč].
  */
-export type FacetKey = MeatKey | ProductKind;
-export const lineFacets = (line: LineSlug): readonly FacetKey[] => LINE_KINDS[line] ?? MEATS;
-export const isLineFacet = (line: LineSlug, v: string): v is FacetKey => (lineHasKinds(line) ? isLineKind(line, v) : isMeatKey(v));
-export const productFacets = (p: Pick<Product, "line" | "meats" | "kind">): FacetKey[] => (lineHasKinds(p.line) ? (p.kind ? [p.kind] : []) : (p.meats ?? []));
-export const facetLabel = (line: LineSlug, key: FacetKey): string => (lineHasKinds(line) ? KIND_INFO[key as ProductKind].label : MEAT_LABEL[key as MeatKey]);
+export type FacetKey = MeatKey | ProductKind | BarfType;
+export const lineFacets = (line: LineSlug): readonly FacetKey[] => line === "barf" ? [...BARF_TYPES, ...MEATS] : LINE_KINDS[line] ?? MEATS;
+export const isLineFacet = (line: LineSlug, v: string): v is FacetKey => lineFacets(line).some((key) => key === v);
+export const productFacets = (p: Pick<Product, "line" | "meats" | "kind" | "nutrition">): FacetKey[] => {
+  if (p.line === "barf") return [p.nutrition?.isComplete ? "kompletni" : "masove-smesi", ...(p.meats ?? [])];
+  return lineHasKinds(p.line) ? (p.kind ? [p.kind] : []) : (p.meats ?? []);
+};
+export const facetLabel = (_line: LineSlug, key: FacetKey): string => isMeatKey(key) ? MEAT_LABEL[key] : KIND_INFO[key].label;
 /** Popisek s velkým jen prvním písmenem, do menu a filtrů („Vápník a minerály“, ne CSS capitalize). */
 export const facetName = (line: LineSlug, key: FacetKey): string => {
   const l = facetLabel(line, key);

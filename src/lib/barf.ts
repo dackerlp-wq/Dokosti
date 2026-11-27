@@ -109,6 +109,8 @@ export function foodKind(p: Product): FoodKind {
     return /krk|kridl|stehn|sekan/.test(fold(p.variant)) ? "kost" : "mix";
   }
   if (p.line === "navic") return p.kind === "oleje" ? "olej" : p.kind === "mineraly" ? "mineraly" : p.kind === "prilohy" ? "prilohy" : "jine";
+  // Kompletní menu má vlastní dávkování podle etikety a nepatří do skládané misky.
+  if (p.nutrition?.isComplete) return "jine";
   if (p.line === "barf") return "mix";
   if (p.line !== "maso") return "jine";
   // Maso a vnitřnosti: podkategorie rozhoduje, bez ní se odhadne z názvu a etikety.
@@ -118,7 +120,7 @@ export function foodKind(p: Product): FoodKind {
   const v = fold(p.variant);
   if (p.meats?.includes("ryby") || /ryb|losos|sprot|tresk|makrel|sled/.test(v)) return "ryba";
   if ((p.nutrition?.liverPct ?? 0) >= 50 || (p.nutrition?.organPct ?? 0) >= 90 || /jatra|ledvin|droby a orez|vnitrnost|slezin/.test(v)) return "vnitrnosti";
-  if (p.nutrition?.isComplete || mixHasBone(p) || /\bmix\b|smes/.test(v)) return "mix";
+  if (mixHasBone(p) || /\bmix\b|smes/.test(v)) return "mix";
   return "sval";
 }
 /** Obsahuje mix kost (podle etikety nebo složení)? */
@@ -683,7 +685,7 @@ function pushItem(out: DayItem[], it: DayItem) {
  */
 export function buildPlan(products: Product[], i: AnimalInput, days: number): Plan {
   // Do plánu jen krmivo: příslušenství (odměrky) a ostatní nekrmné věci z Navíc ven.
-  const pool = products.filter((p) => p.inStock && p.unit !== "kg" && p.animals.includes(i.species) && !i.removed.includes(p.slug) && !containsMeat(p, i.exclude) && foodKind(p) !== "jine");
+  const pool = products.filter((p) => p.inStock && (p.stockQty == null || p.stockQty > 0) && p.unit !== "kg" && p.animals.includes(i.species) && !i.removed.includes(p.slug) && !containsMeat(p, i.exclude) && foodKind(p) !== "jine");
   const swap = (p: Product) => (i.swaps?.[p.slug] && pool.find((x) => x.slug === i.swaps[p.slug] && foodKind(x) === foodKind(p))) || p;
   // Nejdřív denní dávka (orientačně), podle ní velikost balení a počet druhů masa; pak přesný výpočet s energií zvolených mixů.
   const prelim = calculate(i);
@@ -692,11 +694,15 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   /** Složím si sám: základ je svalovina, k ní vždy masité kosti a vnitřnosti (játra a další). */
   const muscleBase = i.mode === "sam" && mixes.length > 0;
   const kibbleCands = pool.filter((p) => foodKind(p) === "granule");
-  const kibble = i.rawShare < 100 && i.addons.granule ? (choose(kibbleCands.filter((p) => i.stage !== "mlade" || has(p, "štěň", "puppy", "junior")), () => 1) ?? choose(kibbleCands, () => 1)) : null;
+  const juniorKibble = (p: Product) => /sten|kotat|kote|puppy|junior|kitten/.test(fold(p.variant));
+  const kibble = i.rawShare < 100 && i.addons.granule
+    ? choose(kibbleCands.filter((p) => juniorKibble(p) === (i.stage === "mlade")), () => 1)
+    : null;
   const result = calculate(i, mixesKcal(mixes), kibble?.nutrition?.kcalPer100g ?? null);
   const D = result.dailyGrams;
   const comp = result.composition;
   const notes: Note[] = [];
+  if (i.rawShare > 0) notes.push({ kind: "warn", text: "Orientační plán nákupu. Nutriční úplnost ani poměr vápníku a fosforu nelze z dostupných údajů potvrdit. U štěňat, koťat, březích a kojících zvířat řešte dávku s veterinářem. U kompletního menu použijte dávkování výrobce pro příslušnou životní fázi." });
   const adultKg = i.species === "pes" && i.stage === "mlade" ? (i.adultWeightKg ?? estimateAdultWeight(i.weightKg, i.ageMonths ?? 4)) : result.idealKg;
   const baseWord = muscleBase ? "masa" : "základu";
 
@@ -735,9 +741,9 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   };
   // Kost je ve složení všech zvolených základů, jen výrobce neuvádí kolik („kuře včetně kostí“): masité kosti navíc
   // nepřidáváme, kost by se sčítala naslepo.
-  const boneDeclaredOnly = !muscleBase && fromMix == null && mixes.length > 0 && mixes.every(mixHasBone);
+  const boneDeclaredOnly = !muscleBase && fromMix == null && mixes.length > 0 && mixes.some(mixHasBone);
   if (boneDeclaredOnly && i.addons.kosti)
-    notes.push({ kind: "info", text: "Kost je ve složení základu uvedená, kolik jí je, výrobce neuvádí. Masité kosti navíc proto do plánu nedáváme. Tvrdá a světlá stolice znamená kostí moc." });
+    notes.push({ kind: "info", text: "Alespoň jedna směs obsahuje kost, jejíž podíl nelze v plánu ověřit. Další masité kosti proto automaticky nepřidáváme." });
   const boneCands = (i.addons.kosti && !boneDeclaredOnly) || muscleBase ? boneCandidates(pool, i, adultKg) : [];
   const boneCap = (target: number) => Math.min((muscleBase ? 1.4 : 2.5) * target, 0.3 * needAll);
   const boneAllocFor = (p: Product) => {
@@ -775,7 +781,11 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   const liverShare = liverDeficit >= 1 && !dropped("jatra") ? Math.min(liverTarget, liverDeficit) / 100 : 0;
   const otherShare = otherDeficit >= 2 && !dropped("vnitrnosti") ? Math.min(comp.organs, otherDeficit) / 100 : 0;
   const catNeedsHeart = i.species === "kocka" && !mixes.some((m) => m.nutrition?.taurineMgPerKg || has(m, "srdce"));
-  const organOn = i.addons.vnitrnosti || muscleBase;
+  const unknownOffal = !muscleBase && mixes.some((m) =>
+    Boolean(slozeni(m)?.vnitrnosti) && (m.nutrition?.organPct == null || m.nutrition?.liverPct == null),
+  );
+  const organOn = mixes.length > 0 && (i.addons.vnitrnosti || muscleBase) && !unknownOffal;
+  if (unknownOffal && i.addons.vnitrnosti) notes.push({ kind: "warn", text: "Složení směsi neumožňuje určit podíl jater a dalších vnitřností. Jejich množství ověřte podle etikety nebo s veterinářem." });
   const organPool = organOn ? pool.filter((p) => foodKind(p) === "vnitrnosti" || (catNeedsHeart && foodKind(p) === "sval" && has(p, "srdce"))) : [];
   const isLiver = (p: Product) => has(p, "játra");
   const pickOrgan = (cands: Product[], share: number, pref: (p: Product) => number) =>
@@ -790,11 +800,9 @@ export function buildPlan(products: Product[], i: AnimalInput, days: number): Pl
   if (liver) notes.push({ kind: "info", text: "Játra jsou silná: dávejte je po malých kouscích k masu a začněte menším množstvím. Když je stolice řidší, játra na pár dní uberte. Při přetrvávajících potížích se poraďte s veterinářem." });
   const other = swapped(pickOrgan(organPool.filter((p) => !isLiver(p) && !has(p, "srdce")), otherShare, (p) => (has(p, "ledvin") ? 1 : 0.7)));
   if (other) organPicks.push({ product: other, share: otherShare, why: "další vnitřnosti do 5 % dávky" });
-  if (organOn && liver && mixes.some((m) => slozeni(m)?.drobyNerozepsane) && !muscleBase)
-    notes.push({ kind: "info", text: "Směs obsahuje droby, výrobce ale nerozepisuje které. Játra proto přidáváme zvlášť, nejvýš do 5 % dávky." });
-  if (i.addons.vnitrnosti && !muscleBase && !organPicks.length && liverShare === 0 && otherShare === 0 && !catNeedsHeart)
+  if (i.addons.vnitrnosti && !unknownOffal && mixes.length > 0 && !muscleBase && !organPicks.length && liverShare === 0 && otherShare === 0 && !catNeedsHeart)
     notes.push({ kind: "info", text: "Vnitřnosti jsou ve složení základu, další nepřidáváme." });
-  if (!heart && catNeedsHeart) notes.push({ kind: "info", text: "Kočka potřebuje taurin a v základu ho výrobce neuvádí. Přidejte jednou týdně syrové kuřecí nebo hovězí srdce." });
+  if (i.species === "kocka" && mixes.length) notes.push({ kind: "warn", text: "Dostatečný příjem taurinu z tohoto plánu nelze ověřit. U domácí dávky pro kočku řešte složení s veterinářem." });
   if (organOn && liverShare > 0 && !liver && !dropped("jatra"))
     notes.push({ kind: muscleBase ? "warn" : "info", text: "Játra zrovna nemáme v balení, které by se pro vaše zvíře hodilo. Do BARF jídelníčku patří, stavte se pro radu v prodejně." });
 
