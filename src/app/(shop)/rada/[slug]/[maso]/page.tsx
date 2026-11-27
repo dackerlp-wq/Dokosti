@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { LineHero } from "@/components/product/line-hero";
 import { LineProducts } from "@/components/product/line-products";
 import { MasoGuide } from "@/components/product/maso-guide";
@@ -33,12 +34,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LineMeatPage({ params }: Props) {
   const { slug, maso } = await params;
   if (!isLineSlug(slug) || !isLineFacet(slug, maso)) notFound();
+  if (slug === "barf" && !isMeatKey(maso)) await connection();
   const line = LINE_INFO[slug];
   const products = await getProductsByLine(slug);
   const inMeat = products.filter((p) => productFacets(p).includes(maso));
   if (inMeat.length === 0) {
     // Mleté maso s kostí (kachna, krůta…) se 2026-11 přestěhovalo z BARF směsí do Maso s kostí.
-    if (slug === "barf") redirect("/rada/maso/kosti");
+    if (slug === "barf" && isMeatKey(maso)) redirect("/rada/maso/kosti");
     notFound();
   }
 
