@@ -12,7 +12,7 @@ import type { MenuLine } from "@/lib/menu";
  * vpravo hledání, účet a košík. Celá nabídka se vejde až od 1440 px (hlavička se tam rozšíří na 1440 px a účet s košíkem jsou jen ikony);
  * pod 1440 px je nabídka v bočním panelu zprava a účet s košíkem mají od 640 px i popisek.
  */
-export function Header({ menu, christmas = false }: { menu: MenuLine[]; christmas?: boolean }) {
+export function Header({ menu, christmas = false, prelaunch = false }: { menu: MenuLine[]; christmas?: boolean; prelaunch?: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-cream shadow-header">
       <div className="mx-auto flex h-20 max-w-site items-center gap-5 px-5 min-[1440px]:max-w-[1440px] min-[1440px]:gap-7.5">
@@ -30,7 +30,7 @@ export function Header({ menu, christmas = false }: { menu: MenuLine[]; christma
             <Search strokeWidth={1.75} className="size-6" aria-hidden />
           </Link>
           <AccountLink />
-          <CartLink />
+          {!prelaunch && <CartLink />}
           <MobileNav menu={menu.map((l) => ({ href: l.href, label: l.name, meats: l.meats.map((m) => ({ key: m.key, label: m.label })) }))} />
         </div>
       </div>
