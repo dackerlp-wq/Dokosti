@@ -14,6 +14,7 @@ import { stockState } from "@/lib/stock";
  */
 export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
   const href = `/produkt/${product.slug}`;
+  const prelaunch = product.priceCzk === 0;
   const onSale = product.originalPriceCzk !== undefined && product.originalPriceCzk > product.priceCzk;
   const stock = stockState(product);
   const unavailable = stock.state === "out";
@@ -57,10 +58,10 @@ export function ProductCard({ product, priority }: { product: Product; priority?
         <p className="mb-1.25 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-small">
           <span>{byWeight ? "na váhu" : formatWeight(product.weightGrams)}</span>
           <span>{STORAGE_LABEL[product.storage]}</span>
-          <StockStatus stock={stock} />
+          {!prelaunch && <StockStatus stock={stock} />}
         </p>
         
-        <div className="mt-auto flex items-end justify-between gap-2.5 pt-2.5">
+        {prelaunch ? <Link href={href} className="relative z-20 mt-auto pt-3 font-semibold text-green">Prohlédnout produkt →</Link> : <div className="mt-auto flex items-end justify-between gap-2.5 pt-2.5">
           <div>
             <div className="text-small whitespace-nowrap text-muted">{onSale ? <s className="font-normal">{formatPrice(product.originalPriceCzk!)}</s> : null}</div>
             <div className={`font-display text-[1.375rem] leading-none font-black whitespace-nowrap ${onSale ? "text-brick-text" : "text-green"}`}>
@@ -69,7 +70,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
             </div>
           </div>
           {byWeight ? <p className="relative z-20 text-small text-muted">V prodejně na váhu</p> : <CardBuy product={product} />}
-        </div>
+        </div>}
       </div>
     </article>
   );
