@@ -22,7 +22,7 @@ const LINE_ICON: Record<LineSlug, LucideIcon> = { barf: Soup, maso: Beef, kosti:
 const TILE_TONE = ["bg-cream", "bg-sand", "bg-sage", "bg-clay", "bg-stone", "bg-sand"];
 
 export default async function HomePage() {
-  const [products, { shop, loyalty, club, subscription }] = await Promise.all([getProducts(), getSettings()]);
+  const [products, { shop, loyalty, club, subscription, campaign }] = await Promise.all([getProducts(), getSettings()]);
   const business = {
     "@context": "https://schema.org",
     "@type": "PetStore",
@@ -46,6 +46,10 @@ export default async function HomePage() {
     .filter((p) => p.inStock && p.unit !== "kg" && p.originalPriceCzk !== undefined && p.originalPriceCzk > p.priceCzk)
     .slice(0, 3)
     .map((p) => ({ href: `/produkt/${p.slug}`, name: productName(p), image: p.image, price: p.priceCzk, original: p.originalPriceCzk! }));
+  const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const activeCampaign = campaign.enabled && campaign.title && (!campaign.startsOn || campaign.startsOn <= today) && (!campaign.endsOn || campaign.endsOn >= today);
+  const campaignProduct = activeCampaign && campaign.productSlug ? products.find(p=>p.slug===campaign.productSlug && p.inStock) : undefined;
+  const autoSale = !activeCampaign ? sales[0] : undefined;
   const lineImage = (slug: LineSlug) => products.find((p) => p.line === slug && p.image);
   const address = shop.address.startsWith("[") ? null : shop.address;
   const phone = shop.phone.startsWith("[") ? null : shop.phone;
@@ -68,8 +72,15 @@ export default async function HomePage() {
               <ButtonLink href="/rada/barf" variant="action" size="md">Nakupovat <ArrowRight className="size-4" aria-hidden /></ButtonLink>
             </div>
             <div className="relative mt-4 min-h-[210px] flex-1 lg:absolute lg:inset-y-8 lg:right-4 lg:mt-0 lg:w-[49%]">
-              <div className="absolute inset-4 rounded-[45%_55%_55%_45%] bg-sage" aria-hidden />
-              <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Vendy a Aron u misky" fill priority sizes="(min-width: 62rem) 420px, 85vw" className="object-contain" />
+              {activeCampaign || autoSale ? <Link href={campaignProduct ? `/produkt/${campaignProduct.slug}` : activeCampaign ? campaign.href : autoSale!.href} className={`group flex h-full min-h-[240px] flex-col items-start justify-center gap-2 overflow-hidden rounded-panel p-5 text-ink ${activeCampaign && campaign.tone==="green"?"bg-sage":activeCampaign && campaign.tone==="cream"?"bg-white":"bg-sand"}`}>
+                <span className="rounded-full bg-brick px-3 py-1 text-small font-bold">Právě v nabídce</span>
+                {(campaignProduct?.image || autoSale?.image) && <span className="relative block h-28 w-full rounded-card bg-white"><Image src={(campaignProduct?.image || autoSale?.image)!} alt="" fill sizes="300px" className="object-contain p-2"/></span>}
+                <span className="font-display text-2xl font-extrabold leading-tight">{activeCampaign ? campaign.title : autoSale!.name}</span>
+                {activeCampaign && campaign.description && <span className="text-small">{campaign.description}</span>}
+                {(campaignProduct || autoSale) && <span className="font-display text-xl font-bold">{campaignProduct ? campaignProduct.priceCzk : autoSale!.price} Kč</span>}
+                <span className="inline-flex items-center gap-2 rounded-full bg-green px-4 py-2 text-small font-bold text-cream">{activeCampaign ? campaign.cta : "Nakoupit v akci"} <ArrowRight className="size-4" aria-hidden/></span>
+              </Link> : <><div className="absolute inset-4 rounded-[45%_55%_55%_45%] bg-sage" aria-hidden />
+              <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Vendy a Aron u misky" fill priority sizes="(min-width: 62rem) 420px, 85vw" className="object-contain" /></>}
             </div>
           </div>
           <div className="grid min-h-[180px] md:col-span-2 lg:col-span-1">
