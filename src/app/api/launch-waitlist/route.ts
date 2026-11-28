@@ -1,14 +1,25 @@
-import { NextResponse } from "next/server";
-import { getSupabase } from "@/lib/supabase/server";
+import { after, NextResponse } from "next/server";
+import { ecomailRpc, normalizeEmail, syncEcomail } from "@/lib/ecomail";
+
 export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  const email = normalizeEmail(body?.email);
+  if (body?.consent !== true || !email) return NextResponse.json({ ok: false }, { status: 400 });
+
   try {
-    const body = await request.json();
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (body.consent !== true || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ok:false},{status:400});
-    const db = getSupabase();
-    if (!db) return NextResponse.json({ok:false},{status:503});
-    const { error } = await db.from("launch_waitlist").insert({email, marketing_consent: body.marketingConsent === true});
-    if (error && error.code !== "23505") return NextResponse.json({ok:false},{status:503});
-    return NextResponse.json({ok:true});
-  } catch { return NextResponse.json({ok:false},{status:400}); }
+    await ecomailRpc("ecomail_waitlist_signup", { p_email: email, p_marketing: body.marketingConsent === true });
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 503 });
+  }
+
+  if (body.marketingConsent === true) {
+    after(async () => {
+      try {
+        await syncEcomail(email);
+      } catch {
+        console.error("Ecomail waitlist synchronization failed");
+      }
+    });
+  }
+  return NextResponse.json({ ok: true });
 }

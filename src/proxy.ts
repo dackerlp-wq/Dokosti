@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /** Obnovuje přihlášení (Supabase cookies) na stránkách administrace. */
 export async function proxy(request: NextRequest) {
+  if (["/api/webhooks/ecomail", "/api/cron/ecomail", "/api/ecomail-setup"].includes(request.nextUrl.pathname)) return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
