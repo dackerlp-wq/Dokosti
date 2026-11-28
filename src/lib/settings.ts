@@ -19,6 +19,7 @@ export type ShippingSetting = {
 };
 
 export type Settings = {
+  campaign: { enabled: boolean; title: string; description: string; cta: string; href: string; productSlug: string; startsOn: string; endsOn: string; tone: string };
   shop: {
     name: string;
     slogan: string;
@@ -99,6 +100,7 @@ export type Settings = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
+  campaign: { enabled: false, title: "", description: "", cta: "Prohlédnout nabídku", href: "/rada/barf", productSlug: "", startsOn: "", endsOn: "", tone: "orange" },
   shop: {
     name: "DoKosti BARF",
     slogan: "Poctivé do kosti.",
@@ -163,7 +165,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifications: { dailyDigest: false, email: "" },
 };
 
-export const SETTING_KEYS = ["shop", "shipping", "payment", "pages", "loyalty", "subscription", "pos", "club", "stock", "notifications"] as const satisfies readonly (keyof Settings)[];
+export const SETTING_KEYS = ["shop", "shipping", "payment", "pages", "loyalty", "subscription", "pos", "club", "stock", "notifications", "campaign"] as const satisfies readonly (keyof Settings)[];
 
 /** Hluboké sloučení výchozích hodnot s uloženými (nové klíče dostanou výchozí hodnotu). */
 function merge<T>(base: T, over: unknown): T {
