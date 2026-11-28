@@ -2,12 +2,14 @@
 
 import { useActionState, useState } from "react";
 import { saveSettings, type SettingsState } from "@/app/admin/(app)/nastaveni/actions";
+import { ImageUpload } from "@/components/admin/image-upload";
 import { Button } from "@/components/ui/button";
 import { DAY_NAMES_SHORT, type Settings } from "@/lib/settings";
 
 const TABS = [
   { id: "shop", label: "Prodejna" },
   { id: "campaign", label: "Marketingový banner" },
+  { id: "seasonalAppearance", label: "Sezónní vzhled" },
   { id: "shipping", label: "Doprava" },
   { id: "payment", label: "Platba" },
   { id: "pages", label: "Texty stránek" },
@@ -41,6 +43,7 @@ export function SettingsForms({ settings }: { settings: Settings }) {
       <div className="mt-5 max-w-3xl">
         {tab === "shop" && <ShopForm s={settings.shop} />}
         {tab === "campaign" && <CampaignForm s={settings.campaign} />}
+        {tab === "seasonalAppearance" && <SeasonalAppearanceForm s={settings.seasonalAppearance} />}
         {tab === "shipping" && <ShippingForm s={settings.shipping} />}
         {tab === "payment" && <PaymentForm s={settings.payment} />}
         {tab === "pages" && <PagesForm s={settings.pages} />}
@@ -55,14 +58,14 @@ export function SettingsForms({ settings }: { settings: Settings }) {
   );
 }
 
-function SectionForm({ section, children }: { section: string; children: React.ReactNode }) {
+function SectionForm({ section, children, busy = false }: { section: string; children: React.ReactNode; busy?: boolean }) {
   const [state, action, pending] = useActionState<SettingsState, FormData>(saveSettings, null);
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} onSubmit={(event) => { if (busy) event.preventDefault(); }} className="space-y-5">
       <input type="hidden" name="section" value={section} />
       {children}
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || busy}>
           {pending ? "Ukládám…" : "Uložit"}
         </Button>
         {state?.ok && <span className="text-sm text-green">Uloženo.</span>}
@@ -414,16 +417,63 @@ function NotificationsForm({ s }: { s: Settings["notifications"] }) {
   );
 }
 
-function CampaignForm({s}:{s:Settings["campaign"]}) {
- return <SectionForm section="campaign"><Card title="Hlavní prodejní banner"><div className="grid gap-3">
- <Check name="enabled" label="Zobrazovat vlastní kampaň" defaultChecked={s.enabled}/>
- <Field label="Nadpis"><input name="title" maxLength={90} defaultValue={s.title}/></Field>
- <Field label="Popis"><textarea name="description" maxLength={240} rows={3} defaultValue={s.description}/></Field>
- <Field label="Text tlačítka"><input name="cta" maxLength={50} defaultValue={s.cta}/></Field>
- <Field label="Interní odkaz" hint="např. /rada/barf"><input name="href" required defaultValue={s.href}/></Field>
- <Field label="Slug produktu (nepovinné)" hint="část adresy za /produkt/"><input name="productSlug" defaultValue={s.productSlug}/></Field>
- <div className="grid gap-3 sm:grid-cols-2"><Field label="Platí od"><input name="startsOn" type="date" defaultValue={s.startsOn}/></Field><Field label="Platí do"><input name="endsOn" type="date" defaultValue={s.endsOn}/></Field></div>
- <Field label="Barva"><select name="tone" defaultValue={s.tone}><option value="orange">Oranžová</option><option value="green">Zelená</option><option value="cream">Krémová</option></select></Field>
- <p className="text-small">Bez aktivní kampaně se nabídne dostupný akční produkt, jinak Vendy a Aron. U vybraného produktu se použije aktuální cena z katalogu, nikoli ručně zadaná sleva.</p>
- </div></Card></SectionForm>;
+function CampaignForm({ s }: { s: Settings["campaign"] }) {
+  const [uploading, setUploading] = useState(false);
+  return (
+    <SectionForm section="campaign" busy={uploading}>
+      <Card title="Hlavní prodejní banner">
+        <div className="grid gap-3">
+          <Check name="enabled" label="Zapnout kampaň" defaultChecked={s.enabled} />
+          <Field label="Nadpis"><input name="title" maxLength={90} defaultValue={s.title} /></Field>
+          <Field label="Popis"><textarea name="description" maxLength={240} rows={3} defaultValue={s.description} /></Field>
+          <Field label="Text tlačítka"><input name="cta" maxLength={50} defaultValue={s.cta} /></Field>
+          <Field label="Interní odkaz" hint="např. /rada/barf"><input name="href" required defaultValue={s.href} /></Field>
+          <Field label="Slug produktu" hint="nepovinná část adresy za /produkt/"><input name="productSlug" defaultValue={s.productSlug} /></Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Platí od"><input name="startsOn" type="date" defaultValue={s.startsOn} /></Field>
+            <Field label="Platí do"><input name="endsOn" type="date" defaultValue={s.endsOn} /></Field>
+          </div>
+          <Check name="repeatsYearly" label="Opakovat každý rok" defaultChecked={s.repeatsYearly} />
+          <p className="text-small text-muted">Při opakování vyplňte obě data. Použije se den a měsíc a období může přesahovat do ledna. Obě hranice platí včetně.</p>
+          <Field label="Barva bez obrázku">
+            <select name="tone" defaultValue={s.tone}>
+              <option value="orange">Oranžová</option><option value="green">Zelená</option><option value="cream">Krémová</option>
+            </select>
+          </Field>
+          <fieldset className="grid gap-3">
+            <legend className="mb-2 text-label text-green">Obrázek na pozadí</legend>
+            <ImageUpload name="backgroundUrl" slug="campaign-background" initialUrl={s.backgroundUrl} landscape onBusyChange={setUploading} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Pozice obrázku">
+                <select name="backgroundPosition" defaultValue={s.backgroundPosition}>
+                  <option value="left">Vlevo</option><option value="center">Na střed</option><option value="right">Vpravo</option>
+                </select>
+              </Field>
+              <Field label="Ztmavení obrázku (%)">
+                <input name="overlay" type="number" min={0} max={100} step={1} defaultValue={s.overlay} />
+              </Field>
+            </div>
+          </fieldset>
+          <p className="text-small">Aktivní kampaň zabere celou hlavní dlaždici. U dostupného produktu se použije cena z katalogu.</p>
+        </div>
+      </Card>
+    </SectionForm>
+  );
+}
+
+function SeasonalAppearanceForm({ s }: { s: Settings["seasonalAppearance"] }) {
+  return (
+    <SectionForm section="seasonalAppearance">
+      <Card title="Vánoční vzhled e-shopu">
+        <Field label="Režim">
+          <select name="christmasMode" defaultValue={s.christmasMode}>
+            <option value="off">Vypnuto</option>
+            <option value="on">Zapnuto ručně</option>
+            <option value="auto">Automaticky každý rok od 1. do 24. prosince</option>
+          </select>
+        </Field>
+        <p className="mt-3 text-small text-muted">Vánoční barvy a dekorace se zobrazují v e-shopu nezávisle na marketingovém banneru.</p>
+      </Card>
+    </SectionForm>
+  );
 }

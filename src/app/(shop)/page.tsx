@@ -13,6 +13,7 @@ import { LINES, LINE_INFO, productName, type LineSlug } from "@/lib/catalog";
 import { calculate, newAnimal } from "@/lib/barf";
 import { getProducts } from "@/lib/products";
 import { SITE_URL } from "@/lib/seo";
+import { isCampaignScheduled, storefrontDate } from "@/lib/seasonal";
 import { getSettings } from "@/lib/settings";
 
 /** Ikona řady, dokud řada nemá fotku produktu. */
@@ -46,10 +47,11 @@ export default async function HomePage() {
     .filter((p) => p.inStock && p.unit !== "kg" && p.originalPriceCzk !== undefined && p.originalPriceCzk > p.priceCzk)
     .slice(0, 3)
     .map((p) => ({ href: `/produkt/${p.slug}`, name: productName(p), image: p.image, price: p.priceCzk, original: p.originalPriceCzk! }));
-  const today = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Prague",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const activeCampaign = campaign.enabled && campaign.title && (!campaign.startsOn || campaign.startsOn <= today) && (!campaign.endsOn || campaign.endsOn >= today);
-  const campaignProduct = activeCampaign && campaign.productSlug ? products.find(p=>p.slug===campaign.productSlug && p.inStock) : undefined;
-  const autoSale = !activeCampaign ? sales[0] : undefined;
+  const activeCampaign = campaign.enabled && Boolean(campaign.title) && isCampaignScheduled(campaign, storefrontDate());
+  const campaignProduct = activeCampaign ? products.find((p) => p.slug === campaign.productSlug && p.inStock) : undefined;
+  const autoSale = sales[0];
+  const campaignTone = campaign.tone === "green" ? "bg-sage" : campaign.tone === "cream" ? "bg-white" : "bg-sand";
+  const heroTile = "relative flex min-h-[380px] flex-col overflow-hidden rounded-panel p-6 sm:p-8 md:row-span-2 lg:col-span-2 lg:min-h-[440px]";
   const lineImage = (slug: LineSlug) => products.find((p) => p.line === slug && p.image);
   const address = shop.address.startsWith("[") ? null : shop.address;
   const phone = shop.phone.startsWith("[") ? null : shop.phone;
@@ -64,25 +66,58 @@ export default async function HomePage() {
       {/* Hero: krátký text vlevo, mozaika vpravo. Lidé nakupují očima, textu je málo. */}
       <section className="bg-paper px-5 pt-6 pb-10">
         <div className="mx-auto grid w-full max-w-site gap-4 md:grid-cols-3 md:grid-rows-[minmax(180px,auto)_minmax(180px,auto)]">
-          <div className="relative flex min-h-[380px] flex-col overflow-hidden rounded-panel bg-cream p-6 sm:p-8 md:row-span-2 lg:col-span-2 lg:min-h-[440px]">
-            <div className="relative z-10 flex max-w-[440px] flex-col items-start gap-4 lg:max-w-[48%]">
-              <p className="text-eyebrow font-bold text-brick-text">Poctivé krmení pro psy a kočky</p>
-              <h1 className="font-display text-[3rem] leading-none font-extrabold text-ink lg:text-[3.8rem]">Láska ke psům <span className="text-brick-text">až do kosti!</span></h1>
-              <p>Mražené BARF směsi, maso, kosti a pamlsky. Na prodejně v Kladně i s doručením.</p>
-              <ButtonLink href="/rada/barf" variant="action" size="md">Nakupovat <ArrowRight className="size-4" aria-hidden /></ButtonLink>
+          {activeCampaign ? (
+            <div className={`${heroTile} isolate justify-center ${campaignTone}`}>
+              {campaign.backgroundUrl && (
+                <>
+                  <Image
+                    src={campaign.backgroundUrl}
+                    alt=""
+                    fill
+                    preload
+                    sizes="(min-width: 75rem) 790px, (min-width: 62rem) 66vw, (min-width: 48rem) 33vw, 100vw"
+                    className="-z-20 object-cover"
+                    style={{ objectPosition: campaign.backgroundPosition }}
+                  />
+                  <div aria-hidden className="absolute inset-0 -z-10" style={{ backgroundColor: "black", opacity: campaign.overlay / 100 }} />
+                </>
+              )}
+              <div className="flex flex-col items-start gap-5 lg:flex-row lg:items-center">
+                <div className={`grid max-w-[28rem] min-w-0 justify-items-start gap-4 [overflow-wrap:anywhere] ${campaign.backgroundUrl ? "rounded-card bg-paper p-5 sm:p-6" : ""}`}>
+                  <h1 className="font-display text-display-xl leading-none text-ink">{campaign.title}</h1>
+                  {campaign.description && <p>{campaign.description}</p>}
+                  {campaignProduct && <p className="font-display text-xl font-bold">{campaignProduct.priceCzk} Kč</p>}
+                  <ButtonLink href={campaignProduct ? `/produkt/${campaignProduct.slug}` : campaign.href} variant="action" size="md" className="max-w-full whitespace-normal text-left">
+                    {campaign.cta} <ArrowRight className="size-4 shrink-0" aria-hidden />
+                  </ButtonLink>
+                </div>
+                {!campaign.backgroundUrl && campaignProduct?.image && (
+                  <div className="relative h-36 w-full max-w-80 flex-1 basis-36 rounded-card bg-white lg:ml-auto lg:h-64 lg:basis-48">
+                    <Image src={campaignProduct.image} alt="" fill sizes="320px" className="object-contain p-3" />
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="relative mt-4 min-h-[210px] flex-1 lg:absolute lg:inset-y-8 lg:right-4 lg:mt-0 lg:w-[49%]">
-              {activeCampaign || autoSale ? <Link href={campaignProduct ? `/produkt/${campaignProduct.slug}` : activeCampaign ? campaign.href : autoSale!.href} className={`group flex h-full min-h-[240px] flex-col items-start justify-center gap-2 overflow-hidden rounded-panel p-5 text-ink ${activeCampaign && campaign.tone==="green"?"bg-sage":activeCampaign && campaign.tone==="cream"?"bg-white":"bg-sand"}`}>
-                <span className="rounded-full bg-brick px-3 py-1 text-small font-bold">Právě v nabídce</span>
-                {(campaignProduct?.image || autoSale?.image) && <span className="relative block h-28 w-full rounded-card bg-white"><Image src={(campaignProduct?.image || autoSale?.image)!} alt="" fill sizes="300px" className="object-contain p-2"/></span>}
-                <span className="font-display text-2xl font-extrabold leading-tight">{activeCampaign ? campaign.title : autoSale!.name}</span>
-                {activeCampaign && campaign.description && <span className="text-small">{campaign.description}</span>}
-                {(campaignProduct || autoSale) && <span className="font-display text-xl font-bold">{campaignProduct ? campaignProduct.priceCzk : autoSale!.price} Kč</span>}
-                <span className="inline-flex items-center gap-2 rounded-full bg-green px-4 py-2 text-small font-bold text-cream">{activeCampaign ? campaign.cta : "Nakoupit v akci"} <ArrowRight className="size-4" aria-hidden/></span>
-              </Link> : <><div className="absolute inset-4 rounded-[45%_55%_55%_45%] bg-sage" aria-hidden />
-              <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Vendy a Aron u misky" fill priority sizes="(min-width: 62rem) 420px, 85vw" className="object-contain" /></>}
+          ) : (
+            <div className={`${heroTile} bg-cream`}>
+              <div className="relative z-10 flex max-w-[440px] flex-col items-start gap-4 lg:max-w-[48%]">
+                <p className="text-eyebrow font-bold text-brick-text">Poctivé krmení pro psy a kočky</p>
+                <h1 className="font-display text-[3rem] leading-none font-extrabold text-ink lg:text-[3.8rem]">Láska ke psům <span className="text-brick-text">až do kosti!</span></h1>
+                <p>Mražené BARF směsi, maso, kosti a pamlsky. Na prodejně v Kladně i s doručením.</p>
+                <ButtonLink href="/rada/barf" variant="action" size="md">Nakupovat <ArrowRight className="size-4" aria-hidden /></ButtonLink>
+              </div>
+              <div className="relative mt-4 min-h-[210px] flex-1 lg:absolute lg:inset-y-8 lg:right-4 lg:mt-0 lg:w-[49%]">
+                {autoSale ? <Link href={autoSale.href} className="group flex h-full min-h-[240px] flex-col items-start justify-center gap-2 overflow-hidden rounded-panel bg-sand p-5 text-ink">
+                  <span className="rounded-full bg-brick px-3 py-1 text-small font-bold">Právě v nabídce</span>
+                  {autoSale.image && <span className="relative block h-28 w-full rounded-card bg-white"><Image src={autoSale.image} alt="" fill sizes="300px" className="object-contain p-2"/></span>}
+                  <span className="font-display text-2xl font-extrabold leading-tight">{autoSale.name}</span>
+                  <span className="font-display text-xl font-bold">{autoSale.price} Kč</span>
+                  <span className="inline-flex items-center gap-2 rounded-full bg-green px-4 py-2 text-small font-bold text-cream">Nakoupit v akci <ArrowRight className="size-4" aria-hidden/></span>
+                </Link> : <><div className="absolute inset-4 rounded-[45%_55%_55%_45%] bg-sage" aria-hidden />
+                <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Vendy a Aron u misky" fill priority sizes="(min-width: 62rem) 420px, 85vw" className="object-contain" /></>}
+              </div>
             </div>
-          </div>
+          )}
           <div className="grid min-h-[180px] md:col-span-2 lg:col-span-1">
             <PromoTile daily={dailyCost} sales={sales} />
           </div>

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { DEFAULT_SETTINGS, type Settings } from "@/lib/settings";
+import { isCalendarDate } from "@/lib/seasonal";
 import { logActivity } from "@/lib/activity";
 import { getAdmin, getAuthSupabase } from "@/lib/supabase/auth";
 
@@ -26,11 +27,41 @@ export async function saveSettings(_prev: SettingsState, fd: FormData): Promise<
   switch (section) {
     case "campaign": {
       const href = str(fd, "href");
-      const startsOn = str(fd, "startsOn"), endsOn = str(fd, "endsOn");
+      const startsOn = str(fd, "startsOn");
+      const endsOn = str(fd, "endsOn");
+      const repeatsYearly = bool(fd, "repeatsYearly");
+      const enabled = bool(fd, "enabled");
+      const title = str(fd, "title").slice(0, 90);
+      const tone = str(fd, "tone");
+      const backgroundPosition = str(fd, "backgroundPosition");
+      const backgroundUrl = str(fd, "backgroundUrl");
+      const storagePrefix = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") + "/storage/v1/object/public/product-images/";
       if (!/^\/(?![\/\\])[^\\\s]*$/.test(href)) return { error: "Zadejte interní odkaz začínající /." };
-      if ([startsOn,endsOn].some(v=>v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) || (startsOn && endsOn && startsOn > endsOn)) return {error:"Zkontrolujte platnost kampaně."};
-      if (bool(fd,"enabled") && !str(fd,"title")) return {error:"Zadejte nadpis kampaně."};
-      value = {enabled:bool(fd,"enabled"),title:str(fd,"title").slice(0,90),description:str(fd,"description").slice(0,240),cta:str(fd,"cta").slice(0,50)||"Prohlédnout nabídku",href,productSlug:str(fd,"productSlug").slice(0,160),startsOn,endsOn,tone:["orange","green","cream"].includes(str(fd,"tone"))?str(fd,"tone"):"orange"};
+      if ([startsOn, endsOn].some((date) => date && !isCalendarDate(date))
+        || (repeatsYearly && (!startsOn || !endsOn))
+        || (!repeatsYearly && startsOn && endsOn && startsOn > endsOn)) {
+        return { error: "Zkontrolujte platnost kampaně. Pro každoroční kampaň vyplňte obě data." };
+      }
+      if (enabled && !title) return { error: "Zadejte nadpis kampaně." };
+      if (backgroundUrl && (!backgroundUrl.startsWith(storagePrefix)
+        || !/^campaign-background-[a-f0-9-]{36}\.(jpg|png|webp)$/.test(backgroundUrl.slice(storagePrefix.length)))) {
+        return { error: "Nahrajte obrázek pomocí pole pro pozadí kampaně." };
+      }
+      value = {
+        enabled, title, href, startsOn, endsOn, repeatsYearly, backgroundUrl,
+        description: str(fd, "description").slice(0, 240),
+        cta: str(fd, "cta").slice(0, 50) || DEFAULT_SETTINGS.campaign.cta,
+        productSlug: str(fd, "productSlug").slice(0, 160),
+        tone: ["orange", "green", "cream"].includes(tone) ? tone : "orange",
+        backgroundPosition: ["left", "center", "right"].includes(backgroundPosition) ? backgroundPosition : "center",
+        overlay: Math.min(100, Math.max(0, Math.round(numOrNull(fd, "overlay") ?? DEFAULT_SETTINGS.campaign.overlay))),
+      };
+      break;
+    }
+    case "seasonalAppearance": {
+      const christmasMode = str(fd, "christmasMode");
+      if (!["off", "on", "auto"].includes(christmasMode)) return { error: "Zvolte režim vánočního vzhledu." };
+      value = { christmasMode };
       break;
     }
     case "shop": {

@@ -19,7 +19,22 @@ export type ShippingSetting = {
 };
 
 export type Settings = {
-  campaign: { enabled: boolean; title: string; description: string; cta: string; href: string; productSlug: string; startsOn: string; endsOn: string; tone: string };
+  campaign: {
+    enabled: boolean;
+    title: string;
+    description: string;
+    cta: string;
+    href: string;
+    productSlug: string;
+    startsOn: string;
+    endsOn: string;
+    repeatsYearly: boolean;
+    tone: string;
+    backgroundUrl: string;
+    backgroundPosition: string;
+    overlay: number;
+  };
+  seasonalAppearance: { christmasMode: string };
   shop: {
     name: string;
     slogan: string;
@@ -100,7 +115,12 @@ export type Settings = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  campaign: { enabled: false, title: "", description: "", cta: "Prohlédnout nabídku", href: "/rada/barf", productSlug: "", startsOn: "", endsOn: "", tone: "orange" },
+  campaign: {
+    enabled: false, title: "", description: "", cta: "Prohlédnout nabídku", href: "/rada/barf",
+    productSlug: "", startsOn: "", endsOn: "", repeatsYearly: false, tone: "orange",
+    backgroundUrl: "", backgroundPosition: "center", overlay: 40,
+  },
+  seasonalAppearance: { christmasMode: "off" },
   shop: {
     name: "DoKosti BARF",
     slogan: "Poctivé do kosti.",
@@ -165,7 +185,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifications: { dailyDigest: false, email: "" },
 };
 
-export const SETTING_KEYS = ["shop", "shipping", "payment", "pages", "loyalty", "subscription", "pos", "club", "stock", "notifications", "campaign"] as const satisfies readonly (keyof Settings)[];
+export const SETTING_KEYS = ["shop", "shipping", "payment", "pages", "loyalty", "subscription", "pos", "club", "stock", "notifications", "campaign", "seasonalAppearance"] as const satisfies readonly (keyof Settings)[];
 
 /** Hluboké sloučení výchozích hodnot s uloženými (nové klíče dostanou výchozí hodnotu). */
 function merge<T>(base: T, over: unknown): T {

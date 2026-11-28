@@ -105,3 +105,28 @@
     padding: 0 !important;
   }
 }
+
+[data-storefront-theme="christmas"] {
+  --color-paper: #fffaf4;
+  --color-cream: #f7eddc;
+  --color-line: #decdb8;
+  --color-sand: #f5dedb;
+  --color-sage: #e0ead9;
+  --color-clay: #f4dfce;
+  --color-stone: #eee5d6;
+  --color-green: #204d3a;
+  --color-green-hover: #163628;
+  --color-brick: #efb7ad;
+  --color-brick-text: #852c37;
+  --color-ochre: #f6c9ba;
+  --color-ochre-badge: #f6ddd7;
+  --color-olive: #ccdcbf;
+}
+
+[data-storefront-theme="christmas"] > header {
+  border-bottom-color: var(--color-brick-text);
+}
+
+[data-storefront-theme="christmas"] .bg-brick.text-white {
+  color: var(--color-ink);
+}
