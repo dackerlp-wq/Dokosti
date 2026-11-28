@@ -5,7 +5,7 @@ import { getProducts } from "@/lib/products";
 import { SITE_URL } from "@/lib/seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await getProducts();
+  const products = await getProducts(true);
   const now = new Date();
   const statics = ["", "/doprava", "/o-nas", "/kontakt", "/jak-zacit-s-barfem", "/krmeni-na-miru", "/obchodni-podminky", "/ochrana-udaju"];
   return [

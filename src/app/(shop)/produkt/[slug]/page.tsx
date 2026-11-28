@@ -43,7 +43,7 @@ function Bars({ rows, scale }: { rows: { label: string; pct: number; strong?: bo
 }
 
 export async function generateStaticParams() {
-  return (await getProducts()).map((p) => ({ slug: p.slug }));
+  return (await getProducts(true)).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

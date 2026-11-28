@@ -117,9 +117,9 @@ function fromRow(r: ProductRow): Product {
  * Publikované produkty ze Supabase. Bez připojení, nebo když je tabulka prázdná,
  * vrátí ukázková data z catalog.ts. Cache platí po dobu jednoho requestu.
  */
-export const getProducts = cache(async (): Promise<Product[]> => {
-  const admin = await getAdmin();
-  const publicPreview = process.env.DOKOSTI_SALES_OPEN !== "true" && !admin?.isManager;
+export const getProducts = cache(async (publicOnly = false): Promise<Product[]> => {
+  const admin = publicOnly ? null : await getAdmin();
+  const publicPreview = publicOnly || (process.env.DOKOSTI_SALES_OPEN !== "true" && !admin?.isManager);
   const redact = (p: Product): Product => publicPreview ? { ...p, priceCzk: 0, originalPriceCzk: undefined, stockQty: null, inStock: true, restock: undefined, recoScore: 50 } : p;
   const db = getSupabase();
   if (!db) return PRODUCTS.map(redact);
