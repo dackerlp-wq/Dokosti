@@ -21,8 +21,9 @@ export async function Footer() {
   const phone = shop.phone.startsWith("[") ? null : shop.phone;
   const address = shop.address.startsWith("[") ? shop.city : `${shop.address}, ${shop.city}`;
   return (
-    <footer className="mt-auto bg-green px-5 pt-6.5 pb-5 text-center text-cream">
+    <footer className="mt-auto rounded-t-[40px] bg-green px-5 pt-12 pb-8 text-center text-cream">
       <div className="mx-auto max-w-site">
+        <p className="mb-5 font-display text-2xl font-bold text-cream">Láska ke psům až do kosti!</p>
         <ul className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-[16px] font-semibold">
           {CATEGORY_NAV.map((i) => (
             <li key={i.href}>
