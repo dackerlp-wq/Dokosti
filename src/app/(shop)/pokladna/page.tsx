@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { getAdmin } from "@/lib/supabase/auth";
 import type { Metadata } from "next";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import Image from "next/image";
@@ -9,6 +11,7 @@ import { nextDeliveryDays, paymentMethods, shippingMethods, subscriptionWeekdays
 export const metadata: Metadata = { title: "Pokladna" };
 
 export default async function CheckoutPage({ searchParams }: { searchParams: Promise<{ predplatne?: string; dodani?: string; obcas?: string }> }) {
+  if (process.env.DOKOSTI_SALES_OPEN !== "true" && !(await getAdmin())?.isManager) redirect("/registrace");
   const [settings, user, { predplatne, dodani, obcas }] = await Promise.all([getSettings(), getCustomerUser(), searchParams]);
   let prefill: { name: string; email: string; phone: string; street: string; city: string; zip: string } | undefined;
   if (user) {
