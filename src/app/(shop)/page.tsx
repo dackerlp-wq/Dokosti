@@ -57,50 +57,40 @@ export default async function HomePage() {
       <JsonLd data={business} />
 
       {/* Hero: krátký text vlevo, mozaika vpravo. Lidé nakupují očima, textu je málo. */}
-      <section className="bg-paper px-5 pt-6 pb-12">
-        <div className="relative mx-auto flex w-full max-w-none flex-col items-center gap-6 overflow-hidden rounded-[40px] bg-cream p-7 md:p-12 lg:flex-row lg:justify-center lg:gap-12">
-          <div className="flex w-full flex-col gap-5 lg:flex-1 lg:max-w-[600px]">
-            <h1 className="font-display text-[3rem] leading-[0.98] font-extrabold text-ink md:text-[4.2rem]">
-              Láska ke psům
-              <br />
-              <span className="text-brick-text">až do kosti!</span>
-            </h1>
-            <p className="max-w-[420px] text-[1.0625rem]">Poctivé krmení pro psy a kočky. Mražené BARF směsi, maso, kosti a pamlsky. Na prodejně v Kladně i s doručením.</p>
-            <div className="flex flex-wrap gap-3">
-              <ButtonLink href="/rada/barf" variant="action" size="md" className="shadow-float">
-                Nakupovat <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
-              </ButtonLink>
-              <ButtonLink href="#krmeni-na-miru" variant="secondary" size="md" className="ring-line hover:ring-green">
-                Spočítat dávku
-              </ButtonLink>
+      <section className="bg-paper px-5 pt-6 pb-10">
+        <div className="mx-auto grid w-full max-w-site gap-4 md:grid-cols-3 md:grid-rows-[minmax(180px,auto)_minmax(180px,auto)]">
+          <div className="relative flex min-h-[380px] flex-col overflow-hidden rounded-panel bg-cream p-6 sm:p-8 md:row-span-2 lg:col-span-2 lg:min-h-[440px]">
+            <div className="relative z-10 flex max-w-[440px] flex-col items-start gap-4 lg:max-w-[48%]">
+              <p className="text-eyebrow font-bold text-brick-text">Poctivé krmení pro psy a kočky</p>
+              <h1 className="font-display text-[3rem] leading-none font-extrabold text-ink lg:text-[3.8rem]">Láska ke psům <span className="text-brick-text">až do kosti!</span></h1>
+              <p>Mražené BARF směsi, maso, kosti a pamlsky. Na prodejně v Kladně i s doručením.</p>
+              <ButtonLink href="/rada/barf" variant="action" size="md">Nakupovat <ArrowRight className="size-4" aria-hidden /></ButtonLink>
+            </div>
+            <div className="relative mt-4 min-h-[210px] flex-1 lg:absolute lg:inset-y-8 lg:right-4 lg:mt-0 lg:w-[49%]">
+              <div className="absolute inset-4 rounded-[45%_55%_55%_45%] bg-sage" aria-hidden />
+              <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Vendy a Aron u misky" fill priority sizes="(min-width: 62rem) 420px, 85vw" className="object-contain" />
             </div>
           </div>
-
-          <div className="grid w-full flex-1 grid-cols-2 grid-rows-[240px_130px] gap-3.5 md:grid-rows-[340px_150px] lg:max-w-[680px]">
-            {/* Ilustrace psů u misky DoKosti, průhledné pozadí: stojí přímo na krémové, přes oba sloupce. Na telefonu skrytá, zabírala by moc místa. */}
-            <div className="relative col-span-2 rounded-[45%_55%_55%_45%] bg-sage">
-              <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Dva psi u misky DoKosti BARF" fill priority sizes="(min-width: 62rem) 600px, 50vw" className="object-contain" />
-            </div>
+          <div className="grid min-h-[180px] md:col-span-2 lg:col-span-1">
             <PromoTile daily={dailyCost} sales={sales} />
-            <Link href="/krmeni-na-miru" className="group flex flex-col justify-center rounded-panel border-2 border-green bg-olive p-4 text-ink shadow-float transition-all duration-300 hover:-translate-y-0.5 hover:bg-sage hover:shadow-card-hover md:p-5">
-              <span className="font-display text-[1.5rem] leading-tight font-bold text-ink">Krmení na míru</span>
-              <span className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-green px-3 py-1.5 text-small font-bold text-cream">
-                Spočítat dávku <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={2} aria-hidden />
-              </span>
-            </Link>
           </div>
+          <Link href="/krmeni-na-miru" className="group flex min-h-[180px] flex-col items-start justify-center gap-2 rounded-panel bg-olive p-6 text-ink shadow-card transition-all hover:-translate-y-0.5 hover:shadow-card-hover md:col-span-2 lg:col-span-1">
+            <span className="font-display text-[1.75rem] leading-tight font-extrabold">Krmení na míru</span>
+            <span className="text-small leading-snug">Zjistěte orientační denní dávku BARFu podle váhy, věku a potřeb vašeho mazlíčka.</span>
+            <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-green px-4 py-2 text-small font-bold text-cream">Spočítat dávku <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span>
+          </Link>
         </div>
       </section>
 
       {/* Kategorie: velké dlaždice, jen název. */}
       <section className="px-5 pb-14">
-        <ul className="mx-auto grid max-w-site grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <ul className="mx-auto flex max-w-site flex-wrap justify-center gap-4">
           {LINES.map((slug, i) => {
             const line = LINE_INFO[slug];
             const photo = lineImage(slug);
             const Icon = LINE_ICON[slug];
             return (
-              <li key={slug}>
+              <li key={slug} className="w-[calc((100%-1rem)/2)] sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-5rem)/6)]">
                 <Link href={`/rada/${slug}`} className="group flex flex-col gap-2.5">
                   <span className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-panel ${photo?.image ? "border border-line bg-white" : TILE_TONE[i % TILE_TONE.length]} transition-shadow duration-300 group-hover:shadow-card-hover`}>
                     {photo?.image ? (
