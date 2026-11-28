@@ -13,7 +13,6 @@ import { calculate, newAnimal } from "@/lib/barf";
 import { getProducts } from "@/lib/products";
 import { SITE_URL } from "@/lib/seo";
 import { getSettings } from "@/lib/settings";
-import { STOCK_PHOTOS } from "@/lib/stock-photos";
 
 /** Ikona řady, dokud řada nemá fotku produktu. */
 const LINE_ICON: Record<LineSlug, LucideIcon> = { barf: Soup, maso: Beef, kosti: Bone, mlsky: Cookie, navic: Droplet, granule: CookingPot };
@@ -28,7 +27,7 @@ export default async function HomePage() {
     "@type": "PetStore",
     name: shop.name,
     url: SITE_URL,
-    logo: `${SITE_URL}/brand/dokosti-profilovka.png`,
+    logo: `${SITE_URL}/brand/dokosti-new.svg`,
     telephone: shop.phone.startsWith("[") ? undefined : shop.phone,
     email: shop.email.includes("@") ? shop.email : undefined,
     address: shop.address.startsWith("[") ? undefined : { "@type": "PostalAddress", streetAddress: shop.address, addressLocality: shop.city, addressCountry: "CZ" },
@@ -58,15 +57,15 @@ export default async function HomePage() {
       <JsonLd data={business} />
 
       {/* Hero: krátký text vlevo, mozaika vpravo. Lidé nakupují očima, textu je málo. */}
-      <section className="bg-gradient-to-b from-cream to-paper px-5 pt-10 pb-14">
-        <div className="mx-auto flex max-w-site flex-col items-center gap-10 lg:flex-row">
+      <section className="bg-paper px-5 pt-6 pb-12">
+        <div className="relative mx-auto flex max-w-site flex-col items-center gap-6 overflow-hidden rounded-[40px] bg-cream p-7 md:p-12 lg:flex-row">
           <div className="flex w-full flex-col gap-5 lg:max-w-[440px]">
-            <h1 className="font-display text-[2.75rem] leading-[1.1] font-black text-ink md:text-[3.25rem]">
-              Syrové krmení
+            <h1 className="font-display text-[3rem] leading-[0.98] font-extrabold text-ink md:text-[4.2rem]">
+              Láska ke psům
               <br />
-              <span className="font-normal text-brick italic">pro psy a kočky.</span>
+              <span className="text-brick-text">až do kosti!</span>
             </h1>
-            <p className="max-w-[420px] text-[1.0625rem]">Mražené BARF směsi, maso, kosti a pamlsky. Na prodejně v Kladně i s doručením.</p>
+            <p className="max-w-[420px] text-[1.0625rem]">Poctivé krmení pro psy a kočky. Mražené BARF směsi, maso, kosti a pamlsky. Na prodejně v Kladně i s doručením.</p>
             <div className="flex flex-wrap gap-3">
               <ButtonLink href="/rada/barf" variant="action" size="md" className="shadow-float">
                 Nakupovat <ArrowRight className="size-4" strokeWidth={1.75} aria-hidden />
@@ -77,15 +76,15 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="grid w-full flex-1 grid-cols-2 grid-rows-[150px] gap-3.5 md:grid-rows-[280px_150px] lg:ml-auto lg:max-w-[600px]">
+          <div className="grid w-full flex-1 grid-cols-2 grid-rows-[240px_130px] gap-3.5 md:grid-rows-[340px_150px] lg:ml-auto lg:max-w-[600px]">
             {/* Ilustrace psů u misky DoKosti, průhledné pozadí: stojí přímo na krémové, přes oba sloupce. Na telefonu skrytá, zabírala by moc místa. */}
-            <div className="relative col-span-2 hidden md:block">
+            <div className="relative col-span-2 rounded-[45%_55%_55%_45%] bg-sage">
               <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Dva psi u misky DoKosti BARF" fill priority sizes="(min-width: 62rem) 600px, 50vw" className="object-contain" />
             </div>
             <PromoTile daily={dailyCost} sales={sales} />
-            <Link href="/krmeni-na-miru" className="group flex flex-col justify-end rounded-panel bg-green p-5 text-cream transition-colors duration-300 hover:bg-green-hover">
-              <span className="font-display text-[1.5rem] leading-tight font-bold text-white">Krmení na míru</span>
-              <span className="mt-1 inline-flex items-center gap-1.5 text-small text-cream/80">
+            <Link href="/krmeni-na-miru" className="group flex flex-col justify-end rounded-panel bg-olive p-5 text-ink transition-colors duration-300 hover:bg-sage">
+              <span className="font-display text-[1.5rem] leading-tight font-bold text-ink">Krmení na míru</span>
+              <span className="mt-1 inline-flex items-center gap-1.5 text-small text-ink">
                 Dávka pro vašeho psa <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={1.75} aria-hidden />
               </span>
             </Link>
@@ -95,7 +94,7 @@ export default async function HomePage() {
 
       {/* Kategorie: velké dlaždice, jen název. */}
       <section className="px-5 pb-14">
-        <ul className="mx-auto grid max-w-site grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="mx-auto grid max-w-site grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {LINES.map((slug, i) => {
             const line = LINE_INFO[slug];
             const photo = lineImage(slug);
@@ -103,9 +102,9 @@ export default async function HomePage() {
             return (
               <li key={slug}>
                 <Link href={`/rada/${slug}`} className="group flex flex-col gap-2.5">
-                  <span className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-panel ${photo?.image ? "border border-line bg-white" : TILE_TONE[i % TILE_TONE.length]} transition-shadow duration-300 group-hover:shadow-card-hover`}>
+                  <span className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-panel ${photo?.image ? "border border-line bg-cream" : TILE_TONE[i % TILE_TONE.length]} transition-shadow duration-300 group-hover:shadow-card-hover`}>
                     {photo?.image ? (
-                      <Image src={photo.image} alt="" fill sizes="(min-width: 62rem) 190px, 45vw" className="object-contain p-5" />
+                      <Image src={photo.image} alt="" fill sizes="(min-width: 62rem) 190px, 45vw" className="object-contain p-7" />
                     ) : (
                       <Icon className="size-14 text-green" strokeWidth={1.5} aria-hidden />
                     )}
@@ -131,8 +130,8 @@ export default async function HomePage() {
       {/* Jediná zelená sekce na stránce. */}
       <section id="krmeni-na-miru" className="bg-cream px-5 py-14">
         <div className="mx-auto flex max-w-site flex-col overflow-hidden rounded-[28px] bg-green text-cream md:flex-row">
-          <div className="relative min-h-64 bg-green-hover md:w-5/12">
-            <Image src={STOCK_PHOTOS.goldenRetriever.src} alt={STOCK_PHOTOS.goldenRetriever.alt} fill sizes="(min-width: 48rem) 500px, 100vw" className="object-cover" />
+          <div className="relative min-h-64 bg-sage md:w-5/12">
+            <Image src="/maskot/vendy-vaha.webp" alt="Vendy pomáhá s krmnou dávkou" fill sizes="(min-width: 48rem) 500px, 100vw" className="object-contain p-5" />
           </div>
           <div className="flex flex-1 flex-col gap-5 p-8 md:p-10">
             <div>
