@@ -110,7 +110,7 @@
 
 /* Rodiny písma: proměnné --font-serif (Fraunces, titulky) a --font-sans (Inter, text) nastavuje next/font (viz fonts.ts) */
 @theme inline {
-  --font-display: var(--font-serif), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-serif), system-ui, sans-serif;
   --font-body: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-label: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
