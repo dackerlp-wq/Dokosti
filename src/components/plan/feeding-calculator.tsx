@@ -161,10 +161,12 @@ function MeatFace({ meats, size = 44 }: { meats: readonly MeatKey[]; size?: numb
 export function FeedingCalculator({
   products,
   subscription,
+  prelaunch = false,
   user,
   pets,
 }: {
   products: Product[];
+  prelaunch?: boolean;
   subscription: { enabled: boolean; discountPct: number; pointsBonusPct: number };
   user: { email: string } | null;
   pets: PetProfile[];
@@ -364,6 +366,7 @@ export function FeedingCalculator({
   };
 
   async function order() {
+    if (prelaunch) return;
     if (!canBuyPlan) return;
     if (!sub && plan.items.some(({ product, qty }) =>
       product.stockQty != null && qty + (cart.lines.find((line) => line.slug === product.slug)?.qty ?? 0) > product.stockQty,
@@ -695,7 +698,7 @@ export function FeedingCalculator({
                               </p>
                             </div>
                             <div className="shrink-0 text-right">
-                              <p className="text-[15px] font-bold text-green tabular-nums">{formatPrice(i.qty * i.product.priceCzk)}</p>
+                              {!prelaunch && <p className="text-[15px] font-bold text-green tabular-nums">{formatPrice(i.qty * i.product.priceCzk)}</p>}
                               <p className="text-[13px] text-muted">{i.qty} ks</p>
                             </div>
                           </div>
@@ -742,7 +745,7 @@ export function FeedingCalculator({
                                       <span className="min-w-0">
                                         <span className="block text-[14px] leading-snug font-bold text-ink">{productName(a)}</span>
                                         <span className="block text-[12px] text-muted">
-                                          {formatPrice(a.priceCzk)}
+                                          {!prelaunch && formatPrice(a.priceCzk)}
                                           {a.slug === swappedFrom?.slug ? " · původní volba" : ""}
                                         </span>
                                       </span>
@@ -832,7 +835,7 @@ export function FeedingCalculator({
                   </label>
                 </div>
               )}
-              <div className="flex items-end justify-between gap-3">
+              {prelaunch ? <div className="grid gap-3"><h2 className="font-display text-xl font-bold text-green">Miska je naplánovaná!</h2><p>Prodej připravujeme. {user ? "Svůj profil můžete spravovat v účtu." : "Vytvořte si účet a buďte u otevření s námi."}</p><Link href={user ? "/ucet" : "/registrace"} onClick={rememberForLogin} className="rounded-full bg-green px-5 py-3 text-center font-bold text-white">{user ? "Můj účet" : "Vytvořit účet zdarma"}</Link></div> : <><div className="flex items-end justify-between gap-3">
                 <p className="flex flex-col">
                   <span className="font-display text-[clamp(34px,9vw,44px)] leading-none font-black text-green">
                     {formatPrice(plan.perDayCzk)} <span className="text-[18px] font-semibold sm:text-[20px]">za den</span>
@@ -858,7 +861,7 @@ export function FeedingCalculator({
                   a profil {acc} uložíme, příště ho nebudete vyplňovat.
                 </p>
               )}
-              {saveNote && <p className="text-small text-brick-text">{saveNote}</p>}
+              {saveNote && <p className="text-small text-brick-text">{saveNote}</p>}</>}
             </aside>
 
             <div className="flex min-w-0 flex-col gap-6 lg:col-start-1">
@@ -934,7 +937,7 @@ export function FeedingCalculator({
                 Orientační nákup pro zdravé zvíře. Oleje a minerální doplňky volte podle složení celé dávky s veterinářem. U kompletního menu použijte dávkování výrobce.
               </p>
               <p className="flex items-center justify-center gap-1.5 text-small text-muted lg:justify-start">
-                <Check className="size-4 text-green" strokeWidth={1.75} aria-hidden /> Plán se nikam neukládá, dokud neobjednáte.
+                <Check className="size-4 text-green" strokeWidth={1.75} aria-hidden /> Plán si můžete prohlédnout bez objednávky.
               </p>
             </div>
           </section>
