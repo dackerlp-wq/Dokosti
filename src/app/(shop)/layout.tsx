@@ -22,12 +22,15 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     <CartProvider products={products}>
       <div className="flex flex-1 flex-col bg-paper" data-storefront-theme={christmas ? "christmas" : undefined}>
         <AnnouncementBar>
-          {christmas && <Snowflake className="mr-2 inline-block size-4 align-text-bottom" aria-hidden />}
+          {christmas && <Snowflake className="christmas-announcement-flake mr-2 inline-block size-4 align-text-bottom" aria-hidden />}
           Mražené posíláme na začátku týdne · <Link href="/doprava">Jak doručujeme</Link>
         </AnnouncementBar>
-        <Header menu={menu} />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <Header menu={menu} christmas={christmas} />
+        <main className={christmas ? "relative flex-1" : "flex-1"}>
+          {christmas && <div className="christmas-snow" aria-hidden="true" />}
+          {children}
+        </main>
+        <Footer christmas={christmas} />
       </div>
     </CartProvider>
   );

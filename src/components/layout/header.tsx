@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { AccountLink } from "@/components/layout/account-link";
 import { CartLink } from "@/components/cart/cart-link";
@@ -12,13 +12,14 @@ import type { MenuLine } from "@/lib/menu";
  * vpravo hledání, účet a košík. Celá nabídka se vejde až od 1440 px (hlavička se tam rozšíří na 1440 px a účet s košíkem jsou jen ikony);
  * pod 1440 px je nabídka v bočním panelu zprava a účet s košíkem mají od 640 px i popisek.
  */
-export function Header({ menu }: { menu: MenuLine[] }) {
+export function Header({ menu, christmas = false }: { menu: MenuLine[]; christmas?: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-cream shadow-header">
       <div className="mx-auto flex h-20 max-w-site items-center gap-5 px-5 min-[1440px]:max-w-[1440px] min-[1440px]:gap-7.5">
-        <Link href="/" className="shrink-0" aria-label="DoKosti BARF, úvodní stránka">
+        <Link href="/" className="relative shrink-0" aria-label="DoKosti BARF, úvodní stránka">
           {/* Nápis s kostí bez řádku BARF, výška 44 px (poměr 689:250). */}
           <Logo variant="napis" width={156} priority className="h-12 w-auto" />
+          {christmas && <Sparkles className="christmas-logo-sparkles" aria-hidden />}
         </Link>
 
         <nav className="hidden flex-1 min-[1440px]:block" aria-label="Nabídka">

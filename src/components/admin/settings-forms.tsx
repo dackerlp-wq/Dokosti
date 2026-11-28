@@ -472,7 +472,7 @@ function SeasonalAppearanceForm({ s }: { s: Settings["seasonalAppearance"] }) {
             <option value="auto">Automaticky každý rok od 1. do 24. prosince</option>
           </select>
         </Field>
-        <p className="mt-3 text-small text-muted">Vánoční barvy a dekorace se zobrazují v e-shopu nezávisle na marketingovém banneru.</p>
+        <p className="mt-3 text-small text-muted">Jemný sníh a sváteční dekorace se zobrazují v e-shopu nezávisle na marketingovém banneru.</p>
       </Card>
     </SectionForm>
   );

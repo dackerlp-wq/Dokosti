@@ -106,27 +106,84 @@
   }
 }
 
-[data-storefront-theme="christmas"] {
-  --color-paper: #fffaf4;
-  --color-cream: #f7eddc;
-  --color-line: #decdb8;
-  --color-sand: #f5dedb;
-  --color-sage: #e0ead9;
-  --color-clay: #f4dfce;
-  --color-stone: #eee5d6;
-  --color-green: #204d3a;
-  --color-green-hover: #163628;
-  --color-brick: #efb7ad;
-  --color-brick-text: #852c37;
-  --color-ochre: #f6c9ba;
-  --color-ochre-badge: #f6ddd7;
-  --color-olive: #ccdcbf;
+.christmas-announcement-flake {
+  color: #f7d6a4;
 }
 
-[data-storefront-theme="christmas"] > header {
-  border-bottom-color: var(--color-brick-text);
+.christmas-logo-sparkles {
+  position: absolute;
+  inset-block-start: -0.35rem;
+  inset-inline-end: -0.65rem;
+  width: 1rem;
+  height: 1rem;
+  color: #8e493f;
+  pointer-events: none;
 }
 
-[data-storefront-theme="christmas"] .bg-brick.text-white {
-  color: var(--color-ink);
+.christmas-snow {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: clamp(8rem, 20vw, 15rem);
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, #000 12%, transparent 100%);
+}
+
+.christmas-snow::before,
+.christmas-snow::after {
+  content: "";
+  position: absolute;
+  inset: -7rem -2rem 0;
+  background-image:
+    radial-gradient(circle at 21px 31px, #fff 1.4px, #d9cbb9aa 1.9px, transparent 2.5px),
+    radial-gradient(circle at 82px 86px, #fff 2px, #d9cbb988 2.5px, transparent 3px);
+  background-size: 197px 112px;
+  animation: christmas-flurry 4.8s ease-out both;
+}
+
+.christmas-snow::after {
+  opacity: 0.65;
+  background-position: 50px 18px;
+  background-size: 137px 78px;
+  animation: christmas-flurry-small 4.8s ease-out both;
+}
+
+@keyframes christmas-flurry {
+  from { background-position: 0 0; }
+  to { background-position: 22px 45px; }
+}
+
+@keyframes christmas-flurry-small {
+  from { background-position: 50px 18px; }
+  to { background-position: 34px 47px; }
+}
+
+.christmas-footer-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: -0.5rem auto 0.85rem;
+  color: #f7d6a4;
+}
+
+.christmas-footer-ornament::before,
+.christmas-footer-ornament::after {
+  content: "";
+  width: 2rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.christmas-footer-ornament > :nth-child(2) {
+  color: #cad8b2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snow::before,
+  .christmas-snow::after {
+    animation: none;
+  }
 }

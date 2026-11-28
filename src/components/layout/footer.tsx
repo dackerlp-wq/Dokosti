@@ -1,3 +1,4 @@
+import { Snowflake, TreePine } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { getSettings } from "@/lib/settings";
@@ -16,13 +17,20 @@ const SERVICE_NAV = [
 ];
 
 /** Nízká zelená patička bez sloupců: řádek řad, řádek servisních odkazů, spodní pruh s logem, telefonem a copyrightem. */
-export async function Footer() {
+export async function Footer({ christmas = false }: { christmas?: boolean }) {
   const { shop } = await getSettings();
   const phone = shop.phone.startsWith("[") ? null : shop.phone;
   const address = shop.address.startsWith("[") ? shop.city : `${shop.address}, ${shop.city}`;
   return (
     <footer className="mt-auto rounded-t-[40px] bg-green px-5 pt-12 pb-8 text-center text-cream">
       <div className="mx-auto max-w-site">
+        {christmas && (
+          <div className="christmas-footer-ornament" aria-hidden="true">
+            <Snowflake className="size-3.5" />
+            <TreePine className="size-6" />
+            <Snowflake className="size-3.5" />
+          </div>
+        )}
         <p className="mb-5 font-display text-2xl font-bold text-cream">Láska ke psům až do kosti!</p>
         <ul className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-[16px] font-semibold">
           {CATEGORY_NAV.map((i) => (
