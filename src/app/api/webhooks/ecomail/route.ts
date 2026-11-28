@@ -14,8 +14,8 @@ export async function POST(request: Request) {
   const payload = body?.payload;
   const email = normalizeEmail(payload?.email);
   const status = Number(payload?.status_code);
-  if (!email || !Number.isInteger(status)) return Response.json({ ok: false }, { status: 400 });
-  if (Number(payload.listId) !== listId || ![2, 4, 5].includes(status)) {
+  // Ecomail validates the URL with a POST that may omit the contact event.
+  if (!email || Number(payload?.listId) !== listId || ![2, 4, 5].includes(status)) {
     return Response.json({ ok: true });
   }
 
