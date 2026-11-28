@@ -239,7 +239,8 @@
 }
 
 .christmas-footer {
-  border-top: 4px solid #fff;
+  position: relative;
+  border-top: 6px solid #fff;
 }
 
 
@@ -309,4 +310,83 @@
   .christmas-snow::after {
     animation: none;
   }
+}
+
+
+[data-storefront-theme="christmas"] > main {
+  padding-bottom: 4.75rem;
+}
+
+.christmas-footer-landscape {
+  position: absolute;
+  inset: -4.55rem 0 auto;
+  height: 5rem;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 100%, #fff 0 61%, transparent 63%) left bottom / 53% 2.2rem no-repeat,
+    radial-gradient(ellipse at 75% 100%, #fff 0 63%, transparent 65%) right bottom / 67% 1.8rem no-repeat;
+}
+
+.christmas-footer-landscape-inner {
+  position: relative;
+  width: min(100%, 75rem);
+  height: 100%;
+  margin-inline: auto;
+}
+
+.christmas-evergreens {
+  position: absolute;
+  inset: auto auto 0.45rem clamp(1.25rem, 6vw, 6rem);
+  display: flex;
+  align-items: end;
+}
+
+.christmas-evergreens i {
+  display: block;
+  width: 2.5rem;
+  height: 3.25rem;
+  background:
+    linear-gradient(158deg, #fff 0 28%, transparent 29% 43%, #f3f7f8 44% 49%, transparent 50%),
+    linear-gradient(85deg, #426752 50%, #6e8962 50%);
+  clip-path: polygon(50% 0, 73% 35%, 64% 35%, 89% 62%, 77% 62%, 100% 88%, 58% 88%, 58% 100%, 42% 100%, 42% 88%, 0 88%, 23% 62%, 11% 62%, 36% 35%, 27% 35%);
+}
+
+.christmas-evergreens i:nth-child(2) {
+  width: 3.3rem;
+  height: 4.5rem;
+  margin-inline: -0.5rem;
+}
+
+[data-storefront-theme="christmas"] .christmas-snow-cap::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto auto;
+  width: clamp(2.25rem, 33%, 4.5rem);
+  height: 0.95rem;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 23% 0, #fff 0 65%, transparent 68%) left top / 50% 70% no-repeat,
+    radial-gradient(ellipse at 44% 4%, #fff 0 66%, transparent 69%) right top / 69% 95% no-repeat;
+  filter: drop-shadow(0 2px 1px #a6b6bc88);
+}
+
+.christmas-snow > svg {
+  position: absolute;
+  width: clamp(0.95rem, 2vw, 1.85rem);
+  height: auto;
+  color: #fbfdff;
+  filter: drop-shadow(0 1px 1px #809aa6aa);
+  transform: rotate(18deg);
+}
+
+.christmas-snow > svg:nth-child(1) { inset: 1.4rem auto auto 3%; }
+.christmas-snow > svg:nth-child(2) { inset: 3rem auto auto 25%; opacity: 0.75; }
+.christmas-snow > svg:nth-child(3) { inset: 1.1rem auto auto 51%; }
+.christmas-snow > svg:nth-child(4) { inset: 4.2rem auto auto 76%; opacity: 0.8; }
+.christmas-snow > svg:nth-child(5) { inset: 1.5rem 3% auto auto; }
+
+@media (max-width: 29.99rem) {
+  .christmas-evergreens { transform: scale(0.8); transform-origin: bottom left; }
+  .christmas-footer-landscape .christmas-presents { transform: scale(0.78); transform-origin: bottom right; }
 }

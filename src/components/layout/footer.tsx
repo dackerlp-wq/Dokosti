@@ -1,5 +1,6 @@
 import { Snowflake, TreePine } from "lucide-react";
 import Link from "next/link";
+import { ChristmasGifts } from "@/components/layout/christmas-gifts";
 import { Logo } from "@/components/ui/logo";
 import { getSettings } from "@/lib/settings";
 import { CATEGORY_NAV, SITE } from "@/lib/site";
@@ -23,6 +24,14 @@ export async function Footer({ christmas = false }: { christmas?: boolean }) {
   const address = shop.address.startsWith("[") ? shop.city : `${shop.address}, ${shop.city}`;
   return (
     <footer className={`mt-auto rounded-t-[40px] bg-green px-5 pt-12 pb-8 text-center text-cream${christmas ? " christmas-footer" : ""}`}>
+      {christmas && (
+        <div className="christmas-footer-landscape" aria-hidden="true">
+          <div className="christmas-footer-landscape-inner">
+            <div className="christmas-evergreens"><i /><i /><i /></div>
+            <ChristmasGifts />
+          </div>
+        </div>
+      )}
       <div className="mx-auto max-w-site">
         {christmas && (
           <div className="christmas-footer-ornament" aria-hidden="true">

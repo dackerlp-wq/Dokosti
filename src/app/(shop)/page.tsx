@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Beef, Bone, Cookie, CookingPot, Droplet, MapPin, Soup, type LucideIcon } from "lucide-react";
+import { ChristmasGifts } from "@/components/layout/christmas-gifts";
 import { ClubCta } from "@/components/home/club-cta";
 import { DoseTeaser } from "@/components/home/dose-teaser";
 import { PromoTile } from "@/components/home/promo-tile";
@@ -131,11 +132,7 @@ export default async function HomePage() {
         </div>
         {christmas && (
           <div className="christmas-gift-scene mx-auto max-w-site" aria-hidden="true">
-            <div className="christmas-presents">
-              <span className="christmas-present christmas-present-tall"><i /></span>
-              <span className="christmas-present christmas-present-wide"><i /></span>
-              <span className="christmas-present christmas-present-small"><i /></span>
-            </div>
+            <ChristmasGifts />
           </div>
         )}
       </section>
@@ -150,7 +147,7 @@ export default async function HomePage() {
             return (
               <li key={slug} className="w-[calc((100%-1rem)/2)] sm:w-[calc((100%-2rem)/3)] lg:w-[calc((100%-5rem)/6)]">
                 <Link href={`/rada/${slug}`} className="group flex flex-col gap-2.5">
-                  <span className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-panel ${photo?.image ? "border border-line bg-white" : TILE_TONE[i % TILE_TONE.length]} transition-shadow duration-300 group-hover:shadow-card-hover`}>
+                  <span className={`christmas-snow-cap relative flex aspect-square items-center justify-center overflow-hidden rounded-panel ${photo?.image ? "border border-line bg-white" : TILE_TONE[i % TILE_TONE.length]} transition-shadow duration-300 group-hover:shadow-card-hover`}>
                     {photo?.image ? (
                       <Image src={photo.image} alt="" fill sizes="(min-width: 62rem) 190px, 45vw" className="object-contain p-7" />
                     ) : (

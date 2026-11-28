@@ -22,7 +22,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
   const flags = [product.isNew ? ("new" as const) : null, onSale ? ("sale" as const) : null].filter((f): f is "new" | "sale" => f !== null);
 
   return (
-    <article className="group relative flex w-full flex-col overflow-hidden rounded-card border border-line bg-white text-left shadow-card transition-[border-color,box-shadow] duration-300 ease-in-out hover:border-green hover:shadow-card-hover">
+    <article className="christmas-snow-cap group relative flex w-full flex-col overflow-hidden rounded-card border border-line bg-white text-left shadow-card transition-[border-color,box-shadow] duration-300 ease-in-out hover:border-green hover:shadow-card-hover">
       {unavailable && (
         <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center gap-3.5 rounded-card bg-overlay pt-20 text-center text-price text-white" aria-hidden>
           <Clock className="size-14" strokeWidth={1.25} />

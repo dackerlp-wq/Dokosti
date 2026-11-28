@@ -27,7 +27,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         </AnnouncementBar>
         <Header menu={menu} christmas={christmas} />
         <main className={christmas ? "relative flex-1" : "flex-1"}>
-          {christmas && <div className="christmas-snow" aria-hidden="true" />}
+          {christmas && (
+            <div className="christmas-snow" aria-hidden="true">
+              <Snowflake /><Snowflake /><Snowflake /><Snowflake /><Snowflake />
+            </div>
+          )}
           {children}
         </main>
         <Footer christmas={christmas} />
