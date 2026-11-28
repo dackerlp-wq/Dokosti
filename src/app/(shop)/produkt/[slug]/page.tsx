@@ -63,6 +63,7 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProduct(slug);
   if (!product) notFound();
 
+  const prelaunch = product.priceCzk === 0;
   const line = LINE_INFO[product.line];
   const stock = stockState(product);
   const onSale = product.originalPriceCzk !== undefined && product.originalPriceCzk > product.priceCzk;
@@ -84,7 +85,7 @@ export default async function ProductPage({ params }: Props) {
     image: product.image ?? undefined,
     brand: producer ? { "@type": "Brand", name: producer } : undefined,
     category: line.name,
-    offers: {
+    offers: prelaunch ? undefined : {
       "@type": "Offer",
       url: `${SITE_URL}/produkt/${product.slug}`,
       priceCurrency: "CZK",
@@ -178,7 +179,7 @@ export default async function ProductPage({ params }: Props) {
               </ul>
 
               <div className="rounded-panel border border-line bg-white p-5 md:p-6">
-                <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                {prelaunch ? <div><h2 className="font-display text-xl font-bold text-green">Už brzy ve vaší misce!</h2><p className="mt-2">Prodej připravujeme.</p><Link href="/registrace" className="mt-3 inline-block rounded-full bg-green px-5 py-3 font-bold text-white">Vytvořit účet zdarma</Link></div> : <><div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                   <div>
                     {onSale && <s className="block text-small text-muted">{formatPrice(product.originalPriceCzk!)}</s>}
                     <span className={`font-display text-[2.25rem] leading-none font-black ${onSale ? "text-brick-text" : "text-green"}`}>
@@ -196,6 +197,7 @@ export default async function ProductPage({ params }: Props) {
                 <div className="mt-5">
                   {byWeight ? <p className="text-small">Toto zboží vážíme na místě, přes e-shop ho zatím objednat nejde. Stavte se, nebo napište, kolik chcete připravit.</p> : <BuyPanel product={product} />}
                 </div>
+                </>}
                 <ul className="mt-5 grid gap-2 border-t border-line pt-4 text-small sm:grid-cols-2">
                   <li className="inline-flex items-center gap-2">
                     <Truck className="size-4.5 shrink-0 text-brick" strokeWidth={1.75} aria-hidden />
