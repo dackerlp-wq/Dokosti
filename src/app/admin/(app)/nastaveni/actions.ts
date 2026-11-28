@@ -24,6 +24,15 @@ export async function saveSettings(_prev: SettingsState, fd: FormData): Promise<
   let value: Settings[keyof Settings];
 
   switch (section) {
+    case "campaign": {
+      const href = str(fd, "href");
+      const startsOn = str(fd, "startsOn"), endsOn = str(fd, "endsOn");
+      if (!/^\/(?![\/\\])[^\\\s]*$/.test(href)) return { error: "Zadejte interní odkaz začínající /." };
+      if ([startsOn,endsOn].some(v=>v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) || (startsOn && endsOn && startsOn > endsOn)) return {error:"Zkontrolujte platnost kampaně."};
+      if (bool(fd,"enabled") && !str(fd,"title")) return {error:"Zadejte nadpis kampaně."};
+      value = {enabled:bool(fd,"enabled"),title:str(fd,"title").slice(0,90),description:str(fd,"description").slice(0,240),cta:str(fd,"cta").slice(0,50)||"Prohlédnout nabídku",href,productSlug:str(fd,"productSlug").slice(0,160),startsOn,endsOn,tone:["orange","green","cream"].includes(str(fd,"tone"))?str(fd,"tone"):"orange"};
+      break;
+    }
     case "shop": {
       const openingHours = fd
         .getAll("oh_days")
