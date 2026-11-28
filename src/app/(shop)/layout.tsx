@@ -1,3 +1,4 @@
+import { getAdmin } from "@/lib/supabase/auth";
 import Link from "next/link";
 import { Snowflake } from "lucide-react";
 import { CartProvider } from "@/components/cart/cart-context";
@@ -10,11 +11,14 @@ import { getSettings } from "@/lib/settings";
 import { isChristmasActive, storefrontDate } from "@/lib/seasonal";
 
 /** Katalog se přegeneruje nejpozději za minutu po změně v administraci. */
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   // Do prohlížeče jde jen to, co košík a hledání potřebují; dlouhé texty by zbytečně zvětšily každou stránku.
   const [full, { seasonalAppearance }] = await Promise.all([getProducts(), getSettings()]);
+  const admin = await getAdmin();
+  const closed = process.env.DOKOSTI_SALES_OPEN !== "true";
+  const prelaunch = closed && !admin?.isManager;
   const christmas = isChristmasActive(seasonalAppearance.christmasMode, storefrontDate());
   const products = full.map((p) => ({ ...p, intro: "", composition: "", storageNote: "", dosage: "" }));
   const menu = buildCategoryMenu(full);
@@ -23,9 +27,9 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <div className="flex flex-1 flex-col bg-paper" data-storefront-theme={christmas ? "christmas" : undefined}>
         <AnnouncementBar>
           {christmas && <Snowflake className="christmas-announcement-flake mr-2 inline-block size-4 align-text-bottom" aria-hidden />}
-          Mražené posíláme na začátku týdne · <Link href="/doprava">Jak doručujeme</Link>
+          {prelaunch ? <>Připravujeme otevření · <Link href="/registrace">Buďte u toho jako první</Link></> : closed ? "Administrátorský náhled · veřejný prodej vypnutý" : <>Mražené posíláme na začátku týdne · <Link href="/doprava">Jak doručujeme</Link></>}
         </AnnouncementBar>
-        <Header menu={menu} christmas={christmas} />
+        <Header menu={menu} christmas={christmas} prelaunch={prelaunch} />
         <main className={christmas ? "relative flex-1" : "flex-1"}>
           {christmas && <div className="christmas-snow" aria-hidden="true" />}
           {children}
