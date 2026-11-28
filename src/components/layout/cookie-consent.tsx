@@ -56,7 +56,7 @@ function EcomailTracking({ appId, path }: { appId: string; path: string }) {
       const queue: unknown[][] = [];
       target.ecotrack = Object.assign((...args: unknown[]) => { queue.push(args); }, { q: queue });
       target.ecotrack("newTracker", "cf", "d2dpiwfhf3tz0r.cloudfront.net", {
-        appId, cookieName: "dokosti_eco", discoverRootDomain: false,
+        appId, respectDoNotTrack: true, cookieName: "dokosti_eco", discoverRootDomain: false,
       });
     }
     if (lastTrackedPath !== path) {
@@ -65,7 +65,7 @@ function EcomailTracking({ appId, path }: { appId: string; path: string }) {
       target.ecotrack("trackPageView");
     }
   }, [appId, path]);
-  return <Script src="https://d1fc8wv8zag5ca.cloudfront.net/2.4.2/sp.js" strategy="lazyOnload" />;
+  return <Script src="https://d70shl7vidtft.cloudfront.net/ecmtr-2.4.2.js" strategy="lazyOnload" />;
 }
 
 export function CookieConsent({ ecomailAppId }: { ecomailAppId?: string }) {
@@ -130,7 +130,7 @@ export function CookieConsent({ ecomailAppId }: { ecomailAppId?: string }) {
           {ecomailAppId && (
             <label className="mt-2 flex items-center gap-2">
               <input type="checkbox" checked={marketingChoice ?? marketing} onChange={(event) => setMarketingChoice(event.target.checked)} />
-              Marketingové cookies (Ecomail)
+              Marketingové cookies (Ecomail) pro měření návštěv z newsletteru
             </label>
           )}
           <div className="mt-3 flex flex-wrap gap-2">

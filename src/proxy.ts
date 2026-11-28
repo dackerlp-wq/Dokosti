@@ -35,8 +35,10 @@ export async function proxy(request: NextRequest) {
     const { data: admin } = user ? await supabase.from("admins").select("role").eq("user_id", user.id).maybeSingle() : { data: null };
     if (admin?.role !== "spravce") {
       const url = request.nextUrl.clone();
+      const campaignContact = request.nextUrl.searchParams.get("ecmid");
       url.pathname = "/jiz-brzy";
       url.search = "";
+      if (campaignContact) url.searchParams.set("ecmid", campaignContact);
       const blocked = request.method === "GET" || request.method === "HEAD" ? NextResponse.redirect(url, 307) : new NextResponse("Prodej připravujeme", { status: 403 });
       response.cookies.getAll().forEach(cookie => blocked.cookies.set(cookie));
       blocked.headers.set("Cache-Control", "private, no-store");

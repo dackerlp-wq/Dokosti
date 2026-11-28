@@ -2,7 +2,7 @@ import { ecomailRequest, isSecret } from "@/lib/ecomail";
 
 export async function GET(request: Request) {
   const secret = process.env.ECOMAIL_SETUP_SECRET;
-  if (!secret || !isSecret(new URL(request.url).searchParams.get("token"), secret)) {
+  if (!secret || !isSecret(request.headers.get("authorization"), `Bearer ${secret}`)) {
     return Response.json({ ok: false }, { status: 401 });
   }
   const response = await ecomailRequest("/lists");
