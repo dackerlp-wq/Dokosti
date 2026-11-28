@@ -14,11 +14,11 @@ import type { MenuLine } from "@/lib/menu";
  */
 export function Header({ menu }: { menu: MenuLine[] }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper">
-      <div className="mx-auto flex h-17 max-w-site items-center gap-5 px-5 min-[1440px]:max-w-[1440px] min-[1440px]:gap-7.5">
+    <header className="sticky top-0 z-30 border-b border-line bg-cream shadow-header">
+      <div className="mx-auto flex h-20 max-w-site items-center gap-5 px-5 min-[1440px]:max-w-[1440px] min-[1440px]:gap-7.5">
         <Link href="/" className="shrink-0" aria-label="DoKosti BARF, úvodní stránka">
           {/* Nápis s kostí bez řádku BARF, výška 44 px (poměr 689:250). */}
-          <Logo variant="napis" width={121} priority className="h-11 w-auto" />
+          <Logo variant="napis" width={156} priority className="h-12 w-auto" />
         </Link>
 
         <nav className="hidden flex-1 min-[1440px]:block" aria-label="Nabídka">

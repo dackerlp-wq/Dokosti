@@ -10,13 +10,13 @@ type Variant = "primary" | "secondary" | "action" | "ghost" | "dark" | "outline"
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2.5 rounded-control font-body text-button whitespace-nowrap transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2.5 rounded-full font-body text-button whitespace-nowrap transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
   primary: "bg-green text-cream hover:bg-green-hover",
   dark: "bg-green text-cream hover:bg-green-hover",
   /** Hlavní akce: jen bílý text na brick (cream na brick má nízký kontrast), spodní hrana v brick-text. */
-  action: "bg-brick text-white inset-shadow-edge hover:bg-brick-text",
+  action: "bg-brick text-ink inset-shadow-edge hover:bg-ochre",
   secondary: "bg-white text-green ring-1 ring-inset ring-green hover:bg-green hover:text-cream",
   outline: "bg-white text-green ring-1 ring-inset ring-green hover:bg-green hover:text-cream",
   /** Obrysové na zelené ploše. */

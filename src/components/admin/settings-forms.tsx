@@ -7,6 +7,7 @@ import { DAY_NAMES_SHORT, type Settings } from "@/lib/settings";
 
 const TABS = [
   { id: "shop", label: "Prodejna" },
+  { id: "campaign", label: "Marketingový banner" },
   { id: "shipping", label: "Doprava" },
   { id: "payment", label: "Platba" },
   { id: "pages", label: "Texty stránek" },
@@ -39,6 +40,7 @@ export function SettingsForms({ settings }: { settings: Settings }) {
       </div>
       <div className="mt-5 max-w-3xl">
         {tab === "shop" && <ShopForm s={settings.shop} />}
+        {tab === "campaign" && <CampaignForm s={settings.campaign} />}
         {tab === "shipping" && <ShippingForm s={settings.shipping} />}
         {tab === "payment" && <PaymentForm s={settings.payment} />}
         {tab === "pages" && <PagesForm s={settings.pages} />}
@@ -410,4 +412,18 @@ function NotificationsForm({ s }: { s: Settings["notifications"] }) {
       </Card>
     </SectionForm>
   );
+}
+
+function CampaignForm({s}:{s:Settings["campaign"]}) {
+ return <SectionForm section="campaign"><Card title="Hlavní prodejní banner"><div className="grid gap-3">
+ <Check name="enabled" label="Zobrazovat vlastní kampaň" defaultChecked={s.enabled}/>
+ <Field label="Nadpis"><input name="title" maxLength={90} defaultValue={s.title}/></Field>
+ <Field label="Popis"><textarea name="description" maxLength={240} rows={3} defaultValue={s.description}/></Field>
+ <Field label="Text tlačítka"><input name="cta" maxLength={50} defaultValue={s.cta}/></Field>
+ <Field label="Interní odkaz" hint="např. /rada/barf"><input name="href" required defaultValue={s.href}/></Field>
+ <Field label="Slug produktu (nepovinné)" hint="část adresy za /produkt/"><input name="productSlug" defaultValue={s.productSlug}/></Field>
+ <div className="grid gap-3 sm:grid-cols-2"><Field label="Platí od"><input name="startsOn" type="date" defaultValue={s.startsOn}/></Field><Field label="Platí do"><input name="endsOn" type="date" defaultValue={s.endsOn}/></Field></div>
+ <Field label="Barva"><select name="tone" defaultValue={s.tone}><option value="orange">Oranžová</option><option value="green">Zelená</option><option value="cream">Krémová</option></select></Field>
+ <p className="text-small">Bez aktivní kampaně se nabídne dostupný akční produkt, jinak Vendy a Aron. U vybraného produktu se použije aktuální cena z katalogu, nikoli ručně zadaná sleva.</p>
+ </div></Card></SectionForm>;
 }

@@ -10,14 +10,14 @@
   /* Barvy. Výchozí paleta Tailwindu je vypnutá: na webu jsou jen barvy značky. */
   --color-*: initial;
   --color-white: #ffffff;
-  --color-paper: #faf8f5;
-  --color-cream: #f4efe6;
-  --color-line: #e5dad0;
+  --color-paper: #fffaf1;
+  --color-cream: #fff1d9;
+  --color-line: #ead8bd;
   /* Teplé odstíny pro plochy s fotkou nebo ikonou (dlaždice kategorií, mozaika v hero). */
-  --color-sand: #efe4d2;
-  --color-sage: #e4e9df;
-  --color-clay: #f1e3d6;
-  --color-stone: #e8ded0;
+  --color-sand: #ffe6bd;
+  --color-sage: #e9f0d2;
+  --color-clay: #ffdfb5;
+  --color-stone: #f2e2cb;
   /* Podkategorie řady Maso, kosti a vnitřnosti: tmavá barva na text a proužek, světlá na štítek. */
   --color-svalovina: #8f3317;
   --color-svalovina-soft: #f7e1d7;
@@ -27,21 +27,21 @@
   --color-vnitrnosti-soft: #f1dbe1;
   --color-ryby: #2d5b70;
   --color-ryby-soft: #dce9ef;
-  --color-green: #2a382e;
-  --color-green-hover: #1f2923;
-  --color-brick: #c85a28;
-  --color-brick-text: #a8481c;
-  --color-ochre: #d97736;
-  --color-ochre-badge: #fce8dc;
-  --color-olive: #7a8c3a;
-  --color-ink: #1c1917;
-  --color-muted: #594d44;
-  --color-overlay: rgb(42 56 46 / 0.82);
+  --color-green: #422617;
+  --color-green-hover: #301a10;
+  --color-brick: #f28a00;
+  --color-brick-text: #9c4900;
+  --color-ochre: #ffb54a;
+  --color-ochre-badge: #ffebce;
+  --color-olive: #8fae39;
+  --color-ink: #422617;
+  --color-muted: #624b3c;
+  --color-overlay: rgb(66 38 23 / 0.82);
 
   /* Rohy */
-  --radius-control: 12px;
-  --radius-card: 20px;
-  --radius-panel: 24px;
+  --radius-control: 18px;
+  --radius-card: 24px;
+  --radius-panel: 32px;
 
   /* Stíny */
   --shadow-card: 0 1px 2px rgb(28 25 23 / 0.04);
@@ -110,7 +110,7 @@
 
 /* Rodiny písma: proměnné --font-serif (Fraunces, titulky) a --font-sans (Inter, text) nastavuje next/font (viz fonts.ts) */
 @theme inline {
-  --font-display: var(--font-serif), Georgia, "Times New Roman", serif;
+  --font-display: var(--font-serif), system-ui, sans-serif;
   --font-body: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-label: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }

@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Baloo_2, Nunito_Sans } from "next/font/google";
 import { CookieConsent } from "@/components/layout/cookie-consent";
 import { SITE_URL } from "@/lib/seo";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
-// Fraunces: titulky (H1, titulky sekcí, ceny na kartách). Inter: všechno ostatní. Viz design/fonts.ts.
-const serif = Fraunces({
+// Baloo_2: titulky (H1, titulky sekcí, ceny na kartách). Nunito_Sans: všechno ostatní. Viz design/fonts.ts.
+const serif = Baloo_2({
   subsets: ["latin", "latin-ext"],
   variable: "--font-serif",
   display: "swap",
 });
 
-const sans = Inter({
+const sans = Nunito_Sans({
   subsets: ["latin", "latin-ext"],
   variable: "--font-sans",
   display: "swap",
@@ -26,11 +26,11 @@ export const metadata: Metadata = {
   },
   description:
     "Kamenná prodejna a e-shop se syrovým krmivem (BARF) pro psy a kočky. Osobní odběr, rozvoz po Kladensku a chlazená doprava po celé ČR.",
-  icons: { icon: "/brand/dokosti-profilovka.png" },
+  icons: { icon: "/brand/dokosti-new.svg" },
   openGraph: {
     title: SITE.name,
-    description: "Poctivé do kosti.",
-    images: ["/brand/dokosti-profilovka.png"],
+    description: "Láska ke psům až do kosti!",
+    images: ["/brand/dokosti-new.svg"],
     locale: "cs_CZ",
     type: "website",
   },
