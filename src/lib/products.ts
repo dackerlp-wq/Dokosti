@@ -1,3 +1,4 @@
+import { getAdmin } from "@/lib/supabase/auth";
 import { cache } from "react";
 import { MASO_KINDS, PRODUCTS, type Animal, type BoneClass, type LineSlug, type Nutrition, type Product, type ProductUnit, type Storage, type SupplementDose, isLineKind, isMeatKey } from "@/lib/catalog";
 import { getSupabase } from "@/lib/supabase/server";
@@ -117,8 +118,11 @@ function fromRow(r: ProductRow): Product {
  * vrátí ukázková data z catalog.ts. Cache platí po dobu jednoho requestu.
  */
 export const getProducts = cache(async (): Promise<Product[]> => {
+  const admin = await getAdmin();
+  const publicPreview = process.env.DOKOSTI_SALES_OPEN !== "true" && !admin?.isManager;
+  const redact = (p: Product): Product => publicPreview ? { ...p, priceCzk: 0, originalPriceCzk: undefined, stockQty: null, inStock: true, restock: undefined, recoScore: 50 } : p;
   const db = getSupabase();
-  if (!db) return PRODUCTS;
+  if (!db) return PRODUCTS.map(redact);
 
   const { data, error } = await db
     .from("products")
@@ -131,16 +135,16 @@ export const getProducts = cache(async (): Promise<Product[]> => {
 
   if (error) {
     console.error("products.select", error);
-    return PRODUCTS;
+    return PRODUCTS.map(redact);
   }
-  if (!data || data.length === 0) return PRODUCTS;
+  if (!data || data.length === 0) return PRODUCTS.map(redact);
   // Očekávané dodávky (nákupy u dodavatele, které ještě nejsou přijaté): jen slug a nejbližší termín.
   const { data: restock } = await db.rpc("product_restock");
   const coming = new Map(((restock ?? []) as { slug: string; expected_on: string | null }[]).map((r) => [r.slug, r.expected_on]));
   const today = new Date().toISOString().slice(0, 10);
   return (data as ProductRow[]).map((row) => {
     const p = fromRow(row);
-    if (!coming.has(p.slug)) return p;
+    if (publicPreview || !coming.has(p.slug)) return redact(p);
     const on = coming.get(p.slug) ?? null;
     // Termín v minulosti už nic neříká, ukáže se jen „čekáme na dodávku“.
     return { ...p, restock: { on: on && on >= today ? on : null } };
