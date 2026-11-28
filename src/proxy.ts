@@ -20,7 +20,17 @@ export async function proxy(request: NextRequest) {
   );
   const path = request.nextUrl.pathname;
   const { data: { user } } = await supabase.auth.getUser();
-  if (process.env.DOKOSTI_COMING_SOON !== "false" && !path.startsWith("/admin") && !path.startsWith("/auth/") && path !== "/jiz-brzy" && path !== "/api/launch-waitlist") {
+  if (path.startsWith("/admin") || path.startsWith("/auth/") || path === "/api/launch-waitlist") return response;
+  const { data: launchSetting } = await supabase.from("settings").select("value").eq("key","comingSoon").maybeSingle();
+  const comingSoon = launchSetting?.value?.enabled === true || (launchSetting?.value?.enabled !== false && process.env.DOKOSTI_COMING_SOON !== "false");
+  if (!comingSoon && path === "/jiz-brzy") {
+    const url = request.nextUrl.clone(); url.pathname = "/"; url.search = "";
+    const redirect = NextResponse.redirect(url,307);
+    response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
+    redirect.headers.set("Cache-Control","private, no-store");
+    return redirect;
+  }
+  if (comingSoon && path !== "/jiz-brzy") {
     const { data: admin } = user ? await supabase.from("admins").select("role").eq("user_id", user.id).maybeSingle() : { data: null };
     if (admin?.role !== "spravce") {
       const url = request.nextUrl.clone();
