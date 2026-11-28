@@ -58,8 +58,8 @@ export default async function HomePage() {
 
       {/* Hero: krátký text vlevo, mozaika vpravo. Lidé nakupují očima, textu je málo. */}
       <section className="bg-paper px-5 pt-6 pb-12">
-        <div className="relative mx-auto flex max-w-site flex-col items-center gap-6 overflow-hidden rounded-[40px] bg-cream p-7 md:p-12 lg:flex-row">
-          <div className="flex w-full flex-col gap-5 lg:max-w-[440px]">
+        <div className="relative mx-auto flex w-full max-w-none flex-col items-center gap-6 overflow-hidden rounded-[40px] bg-cream p-7 md:p-12 lg:flex-row lg:justify-center lg:gap-12">
+          <div className="flex w-full flex-col gap-5 lg:flex-1 lg:max-w-[600px]">
             <h1 className="font-display text-[3rem] leading-[0.98] font-extrabold text-ink md:text-[4.2rem]">
               Láska ke psům
               <br />
@@ -76,16 +76,16 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="grid w-full flex-1 grid-cols-2 grid-rows-[240px_130px] gap-3.5 md:grid-rows-[340px_150px] lg:ml-auto lg:max-w-[600px]">
+          <div className="grid w-full flex-1 grid-cols-2 grid-rows-[240px_130px] gap-3.5 md:grid-rows-[340px_150px] lg:max-w-[680px]">
             {/* Ilustrace psů u misky DoKosti, průhledné pozadí: stojí přímo na krémové, přes oba sloupce. Na telefonu skrytá, zabírala by moc místa. */}
             <div className="relative col-span-2 rounded-[45%_55%_55%_45%] bg-sage">
               <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Dva psi u misky DoKosti BARF" fill priority sizes="(min-width: 62rem) 600px, 50vw" className="object-contain" />
             </div>
             <PromoTile daily={dailyCost} sales={sales} />
-            <Link href="/krmeni-na-miru" className="group flex flex-col justify-end rounded-panel bg-olive p-5 text-ink transition-colors duration-300 hover:bg-sage">
+            <Link href="/krmeni-na-miru" className="group flex flex-col justify-center rounded-panel border-2 border-green bg-olive p-4 text-ink shadow-float transition-all duration-300 hover:-translate-y-0.5 hover:bg-sage hover:shadow-card-hover md:p-5">
               <span className="font-display text-[1.5rem] leading-tight font-bold text-ink">Krmení na míru</span>
-              <span className="mt-1 inline-flex items-center gap-1.5 text-small text-ink">
-                Dávka pro vašeho psa <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={1.75} aria-hidden />
+              <span className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-green px-3 py-1.5 text-small font-bold text-cream">
+                Spočítat dávku <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" strokeWidth={2} aria-hidden />
               </span>
             </Link>
           </div>
@@ -102,7 +102,7 @@ export default async function HomePage() {
             return (
               <li key={slug}>
                 <Link href={`/rada/${slug}`} className="group flex flex-col gap-2.5">
-                  <span className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-panel ${photo?.image ? "border border-line bg-cream" : TILE_TONE[i % TILE_TONE.length]} transition-shadow duration-300 group-hover:shadow-card-hover`}>
+                  <span className={`relative flex aspect-square items-center justify-center overflow-hidden rounded-panel ${photo?.image ? "border border-line bg-white" : TILE_TONE[i % TILE_TONE.length]} transition-shadow duration-300 group-hover:shadow-card-hover`}>
                     {photo?.image ? (
                       <Image src={photo.image} alt="" fill sizes="(min-width: 62rem) 190px, 45vw" className="object-contain p-7" />
                     ) : (
@@ -130,7 +130,7 @@ export default async function HomePage() {
       {/* Jediná zelená sekce na stránce. */}
       <section id="krmeni-na-miru" className="bg-cream px-5 py-14">
         <div className="mx-auto flex max-w-site flex-col overflow-hidden rounded-[28px] bg-green text-cream md:flex-row">
-          <div className="relative min-h-64 bg-sage md:w-5/12">
+          <div className="relative min-h-64 bg-white md:w-5/12">
             <Image src="/maskot/vendy-vaha.webp" alt="Vendy pomáhá s krmnou dávkou" fill sizes="(min-width: 48rem) 500px, 100vw" className="object-contain p-5" />
           </div>
           <div className="flex flex-1 flex-col gap-5 p-8 md:p-10">
@@ -146,7 +146,7 @@ export default async function HomePage() {
       <section id="prodejna" className="px-5 py-14">
         <div className="mx-auto grid max-w-site gap-4 md:grid-cols-3">
           <div className="flex min-h-64 items-center justify-center rounded-panel bg-stone md:col-span-2">
-            <Logo variant="znak" width={180} className="w-1/3 max-w-[180px]" />
+            <Logo variant="barevne" width={340} className="max-w-[85%]" />
           </div>
           <div className="flex flex-col gap-3.5 rounded-panel border border-line bg-white p-7">
             <h2 className="font-display text-[1.75rem] text-ink">Prodejna {shop.city}</h2>
