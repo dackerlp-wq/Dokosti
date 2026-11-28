@@ -13,7 +13,7 @@ import { LINES, LINE_INFO, productName, type LineSlug } from "@/lib/catalog";
 import { calculate, newAnimal } from "@/lib/barf";
 import { getProducts } from "@/lib/products";
 import { SITE_URL } from "@/lib/seo";
-import { isCampaignScheduled, storefrontDate } from "@/lib/seasonal";
+import { isCampaignScheduled, isChristmasActive, storefrontDate } from "@/lib/seasonal";
 import { getSettings } from "@/lib/settings";
 
 /** Ikona řady, dokud řada nemá fotku produktu. */
@@ -23,7 +23,7 @@ const LINE_ICON: Record<LineSlug, LucideIcon> = { barf: Soup, maso: Beef, kosti:
 const TILE_TONE = ["bg-cream", "bg-sand", "bg-sage", "bg-clay", "bg-stone", "bg-sand"];
 
 export default async function HomePage() {
-  const [products, { shop, loyalty, club, subscription, campaign }] = await Promise.all([getProducts(), getSettings()]);
+  const [products, { shop, loyalty, club, subscription, campaign, seasonalAppearance }] = await Promise.all([getProducts(), getSettings()]);
   const business = {
     "@context": "https://schema.org",
     "@type": "PetStore",
@@ -47,7 +47,9 @@ export default async function HomePage() {
     .filter((p) => p.inStock && p.unit !== "kg" && p.originalPriceCzk !== undefined && p.originalPriceCzk > p.priceCzk)
     .slice(0, 3)
     .map((p) => ({ href: `/produkt/${p.slug}`, name: productName(p), image: p.image, price: p.priceCzk, original: p.originalPriceCzk! }));
-  const activeCampaign = campaign.enabled && Boolean(campaign.title) && isCampaignScheduled(campaign, storefrontDate());
+  const today = storefrontDate();
+  const christmas = isChristmasActive(seasonalAppearance.christmasMode, today);
+  const activeCampaign = campaign.enabled && Boolean(campaign.title) && isCampaignScheduled(campaign, today);
   const campaignProduct = activeCampaign ? products.find((p) => p.slug === campaign.productSlug && p.inStock) : undefined;
   const autoSale = sales[0];
   const campaignTone = campaign.tone === "green" ? "bg-sage" : campaign.tone === "cream" ? "bg-white" : "bg-sand";
@@ -64,7 +66,7 @@ export default async function HomePage() {
       <JsonLd data={business} />
 
       {/* Hero: krátký text vlevo, mozaika vpravo. Lidé nakupují očima, textu je málo. */}
-      <section className="bg-paper px-5 pt-6 pb-10">
+      <section className={`bg-paper px-5 pt-6 ${christmas ? "pb-4" : "pb-10"}`}>
         <div className="mx-auto grid w-full max-w-site gap-4 md:grid-cols-3 md:grid-rows-[minmax(180px,auto)_minmax(180px,auto)]">
           {activeCampaign ? (
             <div className={`${heroTile} isolate justify-center ${campaignTone}`}>
@@ -127,6 +129,15 @@ export default async function HomePage() {
             <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-green px-4 py-2 text-small font-bold text-cream">Spočítat dávku <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span>
           </Link>
         </div>
+        {christmas && (
+          <div className="christmas-gift-scene mx-auto max-w-site" aria-hidden="true">
+            <div className="christmas-presents">
+              <span className="christmas-present christmas-present-tall"><i /></span>
+              <span className="christmas-present christmas-present-wide"><i /></span>
+              <span className="christmas-present christmas-present-small"><i /></span>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Kategorie: velké dlaždice, jen název. */}

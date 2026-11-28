@@ -22,7 +22,7 @@ export async function Footer({ christmas = false }: { christmas?: boolean }) {
   const phone = shop.phone.startsWith("[") ? null : shop.phone;
   const address = shop.address.startsWith("[") ? shop.city : `${shop.address}, ${shop.city}`;
   return (
-    <footer className="mt-auto rounded-t-[40px] bg-green px-5 pt-12 pb-8 text-center text-cream">
+    <footer className={`mt-auto rounded-t-[40px] bg-green px-5 pt-12 pb-8 text-center text-cream${christmas ? " christmas-footer" : ""}`}>
       <div className="mx-auto max-w-site">
         {christmas && (
           <div className="christmas-footer-ornament" aria-hidden="true">

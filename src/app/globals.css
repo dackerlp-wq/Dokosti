@@ -110,15 +110,138 @@
   color: #f7d6a4;
 }
 
-.christmas-logo-sparkles {
+.christmas-lights {
   position: absolute;
-  inset-block-start: -0.35rem;
-  inset-inline-end: -0.65rem;
-  width: 1rem;
-  height: 1rem;
-  color: #8e493f;
+  inset: auto 0 -0.9rem;
+  display: flex;
+  justify-content: space-around;
+  height: 1.1rem;
+  overflow: hidden;
   pointer-events: none;
 }
+
+.christmas-lights span {
+  --bulb: #b34b48;
+  position: relative;
+  flex: 1;
+  border-block-end: 1px solid #577052;
+  border-radius: 0 0 50% 50%;
+  height: 0.34rem;
+}
+
+.christmas-lights span::after {
+  content: "";
+  position: absolute;
+  inset: 100% auto auto 50%;
+  width: 0.37rem;
+  height: 0.57rem;
+  border-top: 2px solid #526047;
+  border-radius: 35% 35% 50% 50%;
+  background: radial-gradient(ellipse at 37% 42%, #ffefc5 5%, var(--bulb) 70%);
+  box-shadow: 0 2px 7px var(--bulb);
+  transform: translateX(-50%) rotate(-14deg);
+}
+
+.christmas-lights span:nth-child(3n + 2) { --bulb: #cf8b36; }
+.christmas-lights span:nth-child(3n) { --bulb: #66865a; }
+.christmas-lights span:nth-child(even)::after { transform: translateX(-50%) rotate(14deg); }
+
+@media (max-width: 63.99rem) {
+  .christmas-lights span:nth-child(n + 25) { display: none; }
+}
+
+@media (max-width: 39.99rem) {
+  .christmas-lights span:nth-child(n + 15) { display: none; }
+}
+
+.christmas-gift-scene {
+  position: relative;
+  height: 4rem;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 76% 100%, #fff 0 67%, transparent 69%) right bottom / 52% 2.4rem no-repeat,
+    radial-gradient(ellipse at 40% 100%, #fff 0 68%, transparent 70%) left bottom / 74% 1.8rem no-repeat;
+}
+
+.christmas-presents {
+  position: absolute;
+  inset: auto clamp(0.65rem, 4vw, 3rem) 0.25rem auto;
+  width: 10rem;
+  height: 4.7rem;
+}
+
+.christmas-present {
+  position: absolute;
+  border-radius: 0.25rem;
+  background:
+    linear-gradient(90deg, transparent 39%, var(--ribbon) 39% 55%, transparent 55%),
+    linear-gradient(130deg, var(--wrap-light), var(--wrap));
+  box-shadow: inset -0.3rem -0.22rem 0 #42261724, 0.12rem 0.25rem 0.45rem #4226172e;
+}
+
+.christmas-present::before {
+  content: "";
+  position: absolute;
+  inset: 14% -2% auto;
+  height: 0.25rem;
+  background: var(--ribbon);
+  box-shadow: 0 1px 1px #42261730;
+}
+
+.christmas-present i {
+  position: absolute;
+  inset: -0.52rem auto auto 47%;
+}
+
+.christmas-present i::before,
+.christmas-present i::after {
+  content: "";
+  position: absolute;
+  width: 0.85rem;
+  height: 0.55rem;
+  border: 0.14rem solid var(--ribbon);
+  border-radius: 60% 60% 20% 60%;
+  transform: translateX(-95%) rotate(22deg);
+}
+
+.christmas-present i::after {
+  transform: scaleX(-1) rotate(22deg);
+}
+
+.christmas-present-tall {
+  --wrap: #973f3d;
+  --wrap-light: #c56554;
+  --ribbon: #f0ca82;
+  inset: auto auto 0.42rem 2.45rem;
+  width: 3.45rem;
+  height: 3.65rem;
+  transform: rotate(-9deg);
+}
+
+.christmas-present-wide {
+  --wrap: #456752;
+  --wrap-light: #738b60;
+  --ribbon: #fff0cb;
+  inset: auto 0.45rem 0.16rem auto;
+  width: 4.15rem;
+  height: 2.48rem;
+  transform: rotate(8deg);
+}
+
+.christmas-present-small {
+  --wrap: #b97d40;
+  --wrap-light: #e6b26d;
+  --ribbon: #914841;
+  inset: auto auto 0 0.35rem;
+  width: 2.7rem;
+  height: 1.9rem;
+  transform: rotate(-6deg);
+}
+
+.christmas-footer {
+  border-top: 4px solid #fff;
+}
+
 
 .christmas-snow {
   position: absolute;

@@ -1,4 +1,4 @@
-import { Search, Sparkles } from "lucide-react";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { AccountLink } from "@/components/layout/account-link";
 import { CartLink } from "@/components/cart/cart-link";
@@ -16,10 +16,9 @@ export function Header({ menu, christmas = false }: { menu: MenuLine[]; christma
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-cream shadow-header">
       <div className="mx-auto flex h-20 max-w-site items-center gap-5 px-5 min-[1440px]:max-w-[1440px] min-[1440px]:gap-7.5">
-        <Link href="/" className="relative shrink-0" aria-label="DoKosti BARF, úvodní stránka">
+        <Link href="/" className="shrink-0" aria-label="DoKosti BARF, úvodní stránka">
           {/* Nápis s kostí bez řádku BARF, výška 44 px (poměr 689:250). */}
           <Logo variant="napis" width={156} priority className="h-12 w-auto" />
-          {christmas && <Sparkles className="christmas-logo-sparkles" aria-hidden />}
         </Link>
 
         <nav className="hidden flex-1 min-[1440px]:block" aria-label="Nabídka">
@@ -35,6 +34,11 @@ export function Header({ menu, christmas = false }: { menu: MenuLine[]; christma
           <MobileNav menu={menu.map((l) => ({ href: l.href, label: l.name, meats: l.meats.map((m) => ({ key: m.key, label: m.label })) }))} />
         </div>
       </div>
+      {christmas && (
+        <div className="christmas-lights" aria-hidden="true">
+          {Array.from({ length: 40 }, (_, index) => <span key={index} />)}
+        </div>
+      )}
     </header>
   );
 }
