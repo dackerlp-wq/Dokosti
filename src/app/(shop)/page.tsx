@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Beef, Bone, Cookie, CookingPot, Droplet, MapPin, Soup, type LucideIcon } from "lucide-react";
+import { ClubCta } from "@/components/home/club-cta";
 import { DoseTeaser } from "@/components/home/dose-teaser";
 import { PromoTile } from "@/components/home/promo-tile";
 import { ProductGrid } from "@/components/product/product-grid";
@@ -21,7 +22,7 @@ const LINE_ICON: Record<LineSlug, LucideIcon> = { barf: Soup, maso: Beef, kosti:
 const TILE_TONE = ["bg-cream", "bg-sand", "bg-sage", "bg-clay", "bg-stone", "bg-sand"];
 
 export default async function HomePage() {
-  const [products, { shop }] = await Promise.all([getProducts(), getSettings()]);
+  const [products, { shop, loyalty, club, subscription }] = await Promise.all([getProducts(), getSettings()]);
   const business = {
     "@context": "https://schema.org",
     "@type": "PetStore",
@@ -76,7 +77,7 @@ export default async function HomePage() {
           </div>
           <Link href="/krmeni-na-miru" className="group flex min-h-[180px] flex-col items-start justify-center gap-2 rounded-panel bg-olive p-6 text-ink shadow-card transition-all hover:-translate-y-0.5 hover:shadow-card-hover md:col-span-2 lg:col-span-1">
             <span className="font-display text-[1.75rem] leading-tight font-extrabold">Krmení na míru</span>
-            <span className="text-small leading-snug">Zjistěte orientační denní dávku BARFu podle váhy, věku a potřeb vašeho mazlíčka.</span>
+            <span className="text-small leading-snug">Zjistěte, jaké krmení vyhovuje vašemu psovi, a sestavte mu balíček na míru. {subscription.enabled ? "Objednejte jednorázově nebo pravidelně každých 14 či 30 dní." : "Objednejte si krmení jednorázově."}</span>
             <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-green px-4 py-2 text-small font-bold text-cream">Spočítat dávku <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span>
           </Link>
         </div>
@@ -133,6 +134,26 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section id="klub-dokosti" className="px-5 py-12">
+        <div className="mx-auto grid max-w-site items-center gap-6 rounded-panel bg-cream p-7 md:grid-cols-[1fr_2fr] md:p-10">
+          <div className="relative min-h-60 rounded-panel bg-white">
+            <Image src="/maskot/vendy-pozdrav.webp" alt="Vendy vás vítá v klubu" fill sizes="(min-width: 768px) 350px, 90vw" className="object-contain p-5" />
+          </div>
+          <div>
+            <p className="text-eyebrow text-brick-text">Klub Dokosti</p>
+            <h2 className="mt-2 font-display text-display-lg text-ink">Každý nákup se počítá!</h2>
+            <p className="mt-2">Jeden účet pro e-shop i prodejnu. Registrace je zdarma.</p>
+            <ul className="my-5 grid gap-3 sm:grid-cols-2">
+              {loyalty.enabled && <li className="rounded-card bg-white p-4"><strong>Kostičky za nákupy</strong><p className="text-small">Proměňte nasbírané Kostičky ve slevu.</p></li>}
+              {loyalty.enabled && club.registrationPoints > 0 && <li className="rounded-card bg-white p-4"><strong>{club.registrationPoints} Kostiček na uvítanou</strong><p className="text-small">Bonus po dokončení registrace.</p></li>}
+              <li className="rounded-card bg-white p-4"><strong>Profil mazlíčka</strong><p className="text-small">Uložte si údaje pro krmení na míru.</p></li>
+              <li className="rounded-card bg-white p-4"><strong>Rychlejší objednávky</strong><p className="text-small">Přehled nákupů a předvyplněné údaje.</p></li>
+            </ul>
+            <div className="flex flex-wrap gap-3"><ClubCta registration /><ClubCta /></div>
+          </div>
+        </div>
+      </section>
+
       <section id="prodejna" className="px-5 py-14">
         <div className="mx-auto grid max-w-site gap-4 md:grid-cols-3">
           <div className="flex min-h-64 items-center justify-center rounded-panel bg-stone md:col-span-2">
@@ -161,6 +182,20 @@ export default async function HomePage() {
             <ButtonLink href="/kontakt" size="sm" className="mt-auto self-start">
               Jak k nám
             </ButtonLink>
+          </div>
+        </div>
+      </section>
+      <section id="ze-zivota-dokosti" className="bg-cream px-5 py-12">
+        <div className="mx-auto max-w-site">
+          <p className="text-center text-eyebrow text-brick-text">Ze života Dokosti</p>
+          <h2 className="mb-6 text-center font-display text-display-lg">Svět Vendy a Arona</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {[
+              ["/foto/pes-u-misky-dokosti.jpg","Čas na krmení"],
+              ["/maskot/vendy-miska.webp","Vendy a její miska"],
+              ["/maskot/cerveny-taska.webp","Aron na nákupech"],
+              ["/foto/psi-u-misky-ilustrace-v2.webp","Naši dva parťáci"],
+            ].map(([src,alt])=><div key={src} className="relative aspect-square overflow-hidden rounded-card bg-white"><Image src={src} alt={alt} fill sizes="(min-width:768px) 280px, 45vw" className={src.endsWith(".jpg")?"object-cover":"object-contain p-4"} /></div>)}
           </div>
         </div>
       </section>
