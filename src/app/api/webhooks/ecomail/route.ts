@@ -3,7 +3,9 @@ import { ecomailListId, ecomailRequest, ecomailRpc, isSecret, normalizeEmail } f
 export async function POST(request: Request) {
   const listId = ecomailListId();
   const secret = process.env.ECOMAIL_WEBHOOK_SECRET;
-  if (!isSecret(new URL(request.url).searchParams.get("token"), secret)) {
+  const bearer = request.headers.get("authorization");
+  const token = bearer?.startsWith("Bearer ") ? bearer.slice(7) : new URL(request.url).searchParams.get("token");
+  if (!isSecret(token, secret)) {
     return Response.json({ ok: false }, { status: 401 });
   }
   if (!listId || !process.env.ECOMAIL_API_KEY) return Response.json({ ok: false }, { status: 503 });

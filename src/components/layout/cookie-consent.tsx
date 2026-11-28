@@ -62,6 +62,8 @@ function EcomailTracking({ appId, path }: { appId: string; path: string }) {
     if (lastTrackedPath !== path) {
       lastTrackedPath = path;
       target.ecotrack("setUserIdFromLocation", "ecmid");
+      target.ecotrack("setCustomUrl", window.location.origin + path);
+      target.ecotrack("setReferrerUrl", document.referrer ? new URL(document.referrer).origin : "");
       target.ecotrack("trackPageView");
     }
   }, [appId, path]);
@@ -71,6 +73,7 @@ function EcomailTracking({ appId, path }: { appId: string; path: string }) {
 export function CookieConsent({ ecomailAppId }: { ecomailAppId?: string }) {
   const gaId = process.env.NEXT_PUBLIC_GA_ID;
   const pathname = usePathname();
+  const publicPage = !/^\/(ucet|predplatne|k|pokladna|registrace)(\/|$)/.test(pathname);
   const preference = useSyncExternalStore(subscribe, read, () => null);
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const analytics = preference === "granted" || preference === "analytics" || preference === "all";
@@ -117,7 +120,7 @@ export function CookieConsent({ ecomailAppId }: { ecomailAppId?: string }) {
           </Script>
         </>
       )}
-      {ecomailAppId && marketing && <EcomailTracking appId={ecomailAppId} path={pathname} />}
+      {ecomailAppId && marketing && publicPage && <EcomailTracking appId={ecomailAppId} path={pathname} />}
       {showBanner ? (
         <div role="dialog" aria-label="Nastavení cookies" className="fixed inset-x-3 bottom-3 z-30 mx-auto max-w-lg rounded-card border border-line bg-white p-4 text-sm">
           <p>Nutné cookies pomáhají webu fungovat. O využití volitelných cookies rozhodujete vy.</p>
