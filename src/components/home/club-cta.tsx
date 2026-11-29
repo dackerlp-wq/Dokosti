@@ -1,12 +1,13 @@
 "use client";
 import { ButtonLink } from "@/components/ui/button";
 import { ArrowRight } from "lucide-react";
+import { allowsAnalytics, readCookiePreference } from "@/lib/cookie-preferences";
 
 export function ClubCta({registration=false}: {registration?:boolean}) {
   const href=registration?"/registrace":"/klub";
   function track(){
     try {
-      if (!process.env.NEXT_PUBLIC_GA_ID || localStorage.getItem("dokosti-consent")!=="granted") return;
+      if (!process.env.NEXT_PUBLIC_GA_ID || !allowsAnalytics(readCookiePreference())) return;
       const ga=(window as Window & {gtag?: (...args:unknown[])=>void}).gtag;
       ga?.("event","club_cta_click",{placement:"homepage_club",destination:href});
     } catch { /* Navigation must work even without analytics. */ }

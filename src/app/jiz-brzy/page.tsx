@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/layout/cookie-consent";
 import { Logo } from "@/components/ui/logo";
 import { WaitlistForm } from "./waitlist-form";
 import type { Metadata } from "next";
@@ -21,6 +22,6 @@ export default function ComingSoon() {
         <Image src="/foto/psi-u-misky-ilustrace-v2.webp" alt="Vendy a Aron u misky" fill priority sizes="(min-width: 768px) 50vw, 100vw" className="object-contain p-6 pt-16"/>
       </div>
     </section>
-    <footer className="mx-auto flex w-full max-w-site flex-wrap justify-between gap-3 border-t border-line py-5 text-small text-muted"><span>© Dokosti · Poctivé do kosti.</span><Link href="/admin/login" className="underline">Administrace</Link></footer>
+    <footer className="mx-auto flex w-full max-w-site flex-wrap justify-between gap-3 border-t border-line py-5 text-small text-muted"><span>© Dokosti · Poctivé do kosti.</span><div className="flex flex-wrap gap-x-4 gap-y-2"><CookieSettingsButton /><Link href="/admin/login" className="underline">Administrace</Link></div></footer>
   </main>;
 }

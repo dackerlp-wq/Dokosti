@@ -1,5 +1,6 @@
 import { Snowflake, TreePine } from "lucide-react";
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/layout/cookie-consent";
 import { Logo } from "@/components/ui/logo";
 import { getSettings } from "@/lib/settings";
 import { CATEGORY_NAV, SITE } from "@/lib/site";
@@ -54,6 +55,7 @@ export async function Footer({ christmas = false }: { christmas?: boolean }) {
               </Link>
             </li>
           ))}
+          <li><CookieSettingsButton /></li>
         </ul>
         <div className="mt-5 flex flex-col items-center justify-center gap-3 border-t border-green-hover pt-5 text-small md:flex-row md:gap-5">
           <Logo variant="napis-negativ" width={96} />
