@@ -1,3 +1,4 @@
+import { copyCampaignParams } from "@/lib/campaign-params";
 import { productName, type Product } from "@/lib/catalog";
 import { allowsAnalytics, readCookiePreference } from "@/lib/cookie-preferences";
 
@@ -11,15 +12,9 @@ export function analyticsPageAllowed(path: string, query: string) {
   return path !== "/registrace" || !new URLSearchParams(query).has("kiosk");
 }
 
-const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_id", "utm_content", "utm_term"];
-
 export function analyticsPageLocation(path: string) {
   const clean = new URL(window.location.origin + path);
-  const current = new URLSearchParams(window.location.search);
-  for (const key of CAMPAIGN_KEYS) {
-    const value = current.get(key);
-    if (value && /^[a-z0-9_-]{1,80}$/i.test(value)) clean.searchParams.set(key, value);
-  }
+  copyCampaignParams(new URLSearchParams(window.location.search), clean.searchParams);
   return clean.href;
 }
 

@@ -1,3 +1,4 @@
+import { copyCampaignParams } from "@/lib/campaign-params";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -26,6 +27,7 @@ export async function proxy(request: NextRequest) {
   const comingSoon = launchSetting?.value?.enabled === true || (launchSetting?.value?.enabled !== false && process.env.DOKOSTI_COMING_SOON !== "false");
   if (!comingSoon && path === "/jiz-brzy") {
     const url = request.nextUrl.clone(); url.pathname = "/"; url.search = "";
+    copyCampaignParams(request.nextUrl.searchParams, url.searchParams);
     const redirect = NextResponse.redirect(url,307);
     response.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie));
     redirect.headers.set("Cache-Control","private, no-store");
@@ -39,6 +41,7 @@ export async function proxy(request: NextRequest) {
       url.pathname = "/jiz-brzy";
       url.search = "";
       if (campaignContact) url.searchParams.set("ecmid", campaignContact);
+      copyCampaignParams(request.nextUrl.searchParams, url.searchParams);
       const blocked = request.method === "GET" || request.method === "HEAD" ? NextResponse.redirect(url, 307) : new NextResponse("Prodej připravujeme", { status: 403 });
       response.cookies.getAll().forEach(cookie => blocked.cookies.set(cookie));
       blocked.headers.set("Cache-Control", "private, no-store");
