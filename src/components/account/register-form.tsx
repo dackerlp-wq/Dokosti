@@ -4,6 +4,7 @@ import { MailCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { trackAnalytics } from "@/lib/analytics";
 import { clubStart, clubVerify } from "@/app/(shop)/registrace/actions";
 import { GoogleButton, OrDivider } from "@/components/account/google-button";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -60,7 +61,7 @@ export function RegisterForm({ cardCode, kiosk, club, account = null, ownerIniti
     startTransition(async () => {
       const res = await clubStart(input());
       if (!res.ok) return setError(res.error);
-      if (res.state === "done") return finish(res.awarded, name, email);
+      if (res.state === "done") return finish(res.awarded, name, email, res.registered);
       setCooldown(60);
       setStage({ kind: "code", email: email.trim().toLowerCase() });
     });
@@ -71,12 +72,13 @@ export function RegisterForm({ cardCode, kiosk, club, account = null, ownerIniti
     startTransition(async () => {
       const res = await clubVerify(mail, code, kiosk, input());
       if (!res.ok) return setError(res.error);
-      finish(res.awarded, res.name || name, mail);
+      finish(res.awarded, res.name || name, mail, res.registered);
     });
   }
 
-  function finish(awarded: number, who: string, mail: string) {
+  function finish(awarded: number, who: string, mail: string, registered: boolean) {
     if (!kiosk) {
+      if (registered) trackAnalytics("sign_up", { method: "klub_dokosti" });
       router.push("/ucet?vitejte=1");
       return;
     }

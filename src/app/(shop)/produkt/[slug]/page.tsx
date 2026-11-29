@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { CalendarClock, Cat, Dog, Droplets, Home, Leaf, Lightbulb, Package, PackageOpen, Scale, Snowflake, Store, Thermometer, Truck, Utensils } from "lucide-react";
 import { BuyPanel } from "@/components/product/buy-panel";
 import { DosePicker } from "@/components/product/dose-picker";
+import { AnalyticsEvent } from "@/components/analytics/analytics-event";
+import { analyticsItem, ecommercePayload } from "@/lib/analytics";
 import { ProductCarousel } from "@/components/product/product-grid";
 import { ProductImage } from "@/components/product/product-image";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -129,6 +131,7 @@ export default async function ProductPage({ params }: Props) {
       {/* Horní část jako úvod: krémový přechod, fotka v bílé kartě vlevo, nákup v bílé kartě vpravo. */}
       <section className="bg-gradient-to-b from-cream to-paper px-5 pt-5 pb-10 md:pb-14">
         <div className="mx-auto max-w-site">
+          <AnalyticsEvent event="view_item" eventKey={product.slug} parameters={ecommercePayload([analyticsItem(product)])} />
           <Breadcrumb items={[{ href: "/", label: "Úvod" }, { href: `/rada/${line.slug}`, label: line.name }, { label: productName(product) }]} />
 
           <div className="mt-6 grid gap-6 md:grid-cols-2 md:items-start md:gap-10">

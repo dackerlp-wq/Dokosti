@@ -1,5 +1,7 @@
 "use client";
 
+import { trackAnalytics } from "@/lib/analytics";
+
 import { ArrowLeftRight, Check, ChevronLeft, Info, Minus, Plus, RefreshCw, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -397,6 +399,7 @@ export function FeedingCalculator({
     }
     if (sub) cart.clear();
     plan.items.forEach((i) => cart.add(i.product.slug, i.qty));
+    trackAnalytics("feeding_plan_added", { source: "feeding_calculator" });
     savePlan({
       forName: acc,
       intervalDays: interval,

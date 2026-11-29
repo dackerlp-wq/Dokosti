@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { trackAnalytics } from "@/lib/analytics";
 export function WaitlistForm() {
   const [status,setStatus] = useState<"idle"|"sending"|"done"|"error">("idle");
   return status === "done" ? <div role="status" className="rounded-card bg-sage p-5 font-bold">Máme vás na seznamu! Děkujeme, ozveme se při otevření.</div> : <form className="grid gap-3" onSubmit={async (event) => {
@@ -8,6 +9,7 @@ export function WaitlistForm() {
     setStatus("sending");
     try {
       const res = await fetch("/api/launch-waitlist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:form.get("email"),consent:form.get("consent")==="on",marketingConsent:form.get("marketing")==="on"})});
+      if (res.ok) trackAnalytics("generate_lead", { lead_source: "launch_waitlist" });
       setStatus(res.ok?"done":"error");
     } catch { setStatus("error"); }
   }}>

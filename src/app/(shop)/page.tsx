@@ -171,7 +171,7 @@ export default async function HomePage() {
             <h2 className="font-display text-display-md text-ink md:text-[2rem]">Nejoblíbenější</h2>
             <LinkArrow href="/rada/barf">Celá nabídka</LinkArrow>
           </div>
-          <ProductGrid products={featured} columns={4} />
+          <ProductGrid products={featured} columns={4} listId="featured_products" />
         </div>
       </section>
 

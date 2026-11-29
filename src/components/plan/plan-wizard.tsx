@@ -1,5 +1,7 @@
 "use client";
 
+import { trackAnalytics } from "@/lib/analytics";
+
 import { ArrowLeft, Armchair, Baby, Beef, CalendarDays, Carrot, Cat, Check, ChevronDown, Dog, Drumstick, Fish, Footprints, Layers, MailCheck, Moon, Plus, Soup, Trophy, UtensilsCrossed, Wheat, X, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -246,6 +248,7 @@ export function PlanWizard({ products, club, subscription, loyalty, shipping, us
       if (!saved.ok) return setError(saved.error);
       cart.clear();
       plan.items.forEach((r) => cart.add(r.product.slug, r.qty));
+      trackAnalytics("feeding_plan_added", { source: "feeding_wizard" });
       // Plán se uloží vedle košíku: když si zákazník cestou přidá pamlsky, předplatné z plánu v pokladně zůstane.
       const daily = plan.items.filter((i) => i.role === "zaklad").reduce((n, i) => n + i.gramsPerDay, 0);
       savePlan({

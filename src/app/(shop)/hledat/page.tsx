@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AnalyticsEvent } from "@/components/analytics/analytics-event";
 import { SearchBox } from "@/components/layout/search-box";
 import { ProductGrid } from "@/components/product/product-grid";
 import { PageIntro } from "@/components/ui/page-intro";
@@ -23,6 +24,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
+      <AnalyticsEvent event="catalog_search" eventKey={terms.length ? q : null} parameters={{ result_count: results.length }} />
       <PageIntro eyebrow="Hledání" title="Co hledáte?">
         <SearchBox products={all} className="mx-auto max-w-[560px] text-left" autoFocus={!q} />
         <p className="mt-5" aria-live="polite">
@@ -31,7 +33,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </PageIntro>
       {results.length > 0 && (
         <Section tone="paper">
-          <ProductGrid products={results} columns={4} />
+          <ProductGrid products={results} columns={4} listId="search_results" />
         </Section>
       )}
     </>

@@ -20,8 +20,8 @@ export type RegisterInput = {
   next?: string;
 };
 
-export type StartResult = { ok: true; state: "code" } | { ok: true; state: "done"; awarded: number } | { ok: false; error: string };
-export type VerifyResult = { ok: true; awarded: number; name: string } | { ok: false; error: string };
+export type StartResult = { ok: true; state: "code" } | { ok: true; state: "done"; awarded: number; registered: boolean } | { ok: false; error: string };
+export type VerifyResult = { ok: true; awarded: number; name: string; registered: boolean } | { ok: false; error: string };
 
 const ERRORS: [string, string][] = [
   ["card blocked", "Tato karta je zablokovaná. Ozvěte se nám v prodejně."],
@@ -66,7 +66,7 @@ export async function clubStart(input: RegisterInput): Promise<StartResult> {
     if (pendingError) return { ok: false, error: "Registraci se nepodařilo uložit. Zkuste to znovu." };
     const done = await complete(current.email, name);
     if (!done.ok) return done;
-    return { ok: true, state: "done", awarded: done.awarded };
+    return { ok: true, state: "done", awarded: done.awarded, registered: done.registered };
   }
 
   const email = input.email.trim().toLowerCase();
@@ -132,5 +132,5 @@ async function complete(email: string, fallbackName = ""): Promise<VerifyResult>
       console.error("welcome e-mail", e);
     }
   }
-  return { ok: true, awarded: r.awarded ?? 0, name };
+  return { ok: true, awarded: r.awarded ?? 0, name, registered: r.done === true };
 }

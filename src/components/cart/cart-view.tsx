@@ -2,6 +2,8 @@
 
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useAnalyticsEvent } from "@/components/analytics/analytics-event";
+import { analyticsItem, ecommercePayload } from "@/lib/analytics";
 import { useCart } from "@/components/cart/cart-context";
 import { clearPlan, planValid, useCartPlan } from "@/lib/cart-plan";
 import { ProductImage } from "@/components/product/product-image";
@@ -13,6 +15,7 @@ import { maxQty } from "@/lib/stock";
 
 export function CartView({ freeDeliveryFromCzk, catalog }: { freeDeliveryFromCzk: number | null; catalog: Product[] }) {
   const { items, lines, subtotalCzk, setQty, remove, ready, add } = useCart();
+  useAnalyticsEvent("view_cart", ready && items.length > 0 ? "cart" : null, ecommercePayload(items.map(({ product, qty }) => analyticsItem(product, qty))));
   const stored = useCartPlan();
   const plan = planValid(stored, lines) ? stored : null;
   // Plán z Krmení na míru, ze kterého zákazník něco odebral: nabídnout vrácení, jinak pokladna bere běžný nákup.

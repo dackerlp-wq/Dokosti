@@ -247,7 +247,7 @@ export default async function HowToStartPage() {
           <p>Nechcete skládat první nákup sami? Balíčky na první týdny přechodu skládáme podle stejných zásad jako plán Krmení na míru.</p>
         </SectionHeader>
         {packs.length > 0 ? (
-          <ProductGrid products={packs} columns={4} />
+          <ProductGrid products={packs} columns={4} listId="barf_starter_products" />
         ) : (
           <div className="mx-auto grid max-w-narrow gap-5 md:grid-cols-2">
             <Card title="Startovací balíček pro psy">

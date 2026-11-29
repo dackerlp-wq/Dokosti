@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { AnalyticsProductLink } from "@/components/analytics/analytics-event";
+import { analyticsItem } from "@/lib/analytics";
 import { Clock } from "lucide-react";
 import { CardBuy } from "@/components/cart/card-buy";
 import { ProductImage } from "@/components/product/product-image";
@@ -12,7 +13,7 @@ import { stockState } from "@/lib/stock";
  * Karta produktu podle design/components/product-card.tsx: bílá s linkou, fotka 200 px vyříznutá,
  * praporky přilepené vlevo, cena vlevo dole, množství a Do košíku vpravo dole. Horní část karty je odkaz na detail.
  */
-export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
+export function ProductCard({ product, priority, listId = "catalog" }: { product: Product; priority?: boolean; listId?: string }) {
   const href = `/produkt/${product.slug}`;
   const onSale = product.originalPriceCzk !== undefined && product.originalPriceCzk > product.priceCzk;
   const stock = stockState(product);
@@ -50,9 +51,9 @@ export function ProductCard({ product, priority }: { product: Product; priority?
       <div className="flex flex-1 flex-col px-5 pt-4 pb-5">
         <h3 className="mb-1.5 line-clamp-2 text-heading-md text-ink">
           {/* after: roztáhne odkaz přes fotku a text, patička s nákupem zůstává nad ním */}
-          <Link href={href} className="transition-colors duration-300 after:absolute after:inset-x-0 after:top-0 after:bottom-20 after:z-10 group-hover:text-brick-text">
+          <AnalyticsProductLink href={href} item={analyticsItem(product)} listId={listId} className="transition-colors duration-300 after:absolute after:inset-x-0 after:top-0 after:bottom-20 after:z-10 group-hover:text-brick-text">
             {productName(product)}
-          </Link>
+          </AnalyticsProductLink>
         </h3>
         <p className="mb-1.25 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-small">
           <span>{byWeight ? "na váhu" : formatWeight(product.weightGrams)}</span>

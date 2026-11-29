@@ -4,6 +4,7 @@ import { Cookie, LockKeyhole, X } from "lucide-react";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { ANALYTICS_READY, analyticsPageAllowed, analyticsPageLocation, trackAnalytics } from "@/lib/analytics";
 import { Button } from "@/components/ui/button";
 import {
   allowsAnalytics, allowsMarketing, readCookiePreference, saveCookiePreference, subscribeToCookiePreference,
@@ -30,6 +31,7 @@ type TrackingWindow = Window & {
 const trackingWindow = () => window as TrackingWindow;
 let lastTrackedPath: string | null = null;
 let analyticsStarted = false;
+let lastAnalyticsPath: string | null = null;
 
 function clearTrackingCookies(analytics: boolean, marketing: boolean) {
   const domains = [location.hostname];
@@ -54,7 +56,8 @@ function setAnalyticsDisabled(disabled: boolean) {
 function GoogleAnalytics({ id, path }: { id: string; path: string }) {
   useEffect(() => {
     const target = trackingWindow();
-    const pageLocation = window.location.origin + path;
+    setAnalyticsDisabled(false);
+    const pageLocation = analyticsPageLocation(path);
     const pageReferrer = document.referrer ? new URL(document.referrer).origin : "";
     target.dataLayer ??= [];
     target.gtag ??= function () {
@@ -72,14 +75,17 @@ function GoogleAnalytics({ id, path }: { id: string; path: string }) {
       });
       target.gtag("js", new Date());
       target.gtag("config", id, {
+        send_page_view: false,
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
         page_location: pageLocation,
         page_referrer: pageReferrer,
       });
-      return;
+    } else {
+      target.gtag("config", id, { update: true, page_location: pageLocation, page_referrer: pageReferrer });
     }
-    target.gtag("config", id, { update: true, page_location: pageLocation, page_referrer: pageReferrer });
+    if (lastAnalyticsPath !== path && trackAnalytics("page_view")) lastAnalyticsPath = path;
+    window.dispatchEvent(new Event(ANALYTICS_READY));
   }, [id, path]);
   return <Script src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`} strategy="lazyOnload" />;
 }
@@ -161,6 +167,7 @@ export function CookieConsent({ ecomailAppId }: { ecomailAppId?: string }) {
   const preference = useSyncExternalStore(subscribeToCookiePreference, readCookiePreference, getServerPreference);
   const mounted = useSyncExternalStore(subscribeMounted, getMounted, getServerMounted);
   const analytics = allowsAnalytics(preference);
+  const analyticsPage = mounted && analyticsPageAllowed(pathname, window.location.search);
   const marketing = allowsMarketing(preference);
   const [choices, setChoices] = useState<{ analytics: boolean; marketing: boolean } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -183,13 +190,14 @@ export function CookieConsent({ ecomailAppId }: { ecomailAppId?: string }) {
 
   useEffect(() => {
     if (!mounted) return;
-    setAnalyticsDisabled(!analytics || !publicPage);
+    setAnalyticsDisabled(!analytics || !analyticsPage);
+    if (!analyticsPage) lastAnalyticsPath = null;
     if (!publicPage) lastTrackedPath = null;
     clearTrackingCookies(Boolean(gaId && !analytics), Boolean(ecomailAppId && !marketing));
     if ((!marketing && trackingWindow().ecotrack) || (!analytics && analyticsStarted)) {
       window.location.reload();
     }
-  }, [analytics, ecomailAppId, marketing, mounted, publicPage]);
+  }, [analytics, analyticsPage, ecomailAppId, marketing, mounted, publicPage]);
 
   if (!mounted || hidden) return null;
 
@@ -210,7 +218,7 @@ export function CookieConsent({ ecomailAppId }: { ecomailAppId?: string }) {
   const showBanner = settingsOpen || (preference === null && Boolean(gaId || ecomailAppId));
   return (
     <>
-      {gaId && analytics && publicPage && <GoogleAnalytics id={gaId} path={pathname} />}
+      {gaId && analytics && analyticsPage && <GoogleAnalytics id={gaId} path={pathname} />}
       {ecomailAppId && marketing && publicPage && <EcomailTracking appId={ecomailAppId} path={pathname} />}
       {showBanner && (
         <section

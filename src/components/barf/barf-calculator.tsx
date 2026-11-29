@@ -1,5 +1,7 @@
 "use client";
 
+import { trackAnalytics } from "@/lib/analytics";
+
 import { Baby, Cat, Check, Dog, Moon, PawPrint, Plus, ShoppingBasket, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -333,6 +335,7 @@ export function BarfCalculator({ products }: { products: Product[] }) {
                     disabled={plan.items.length === 0}
                     onClick={() => {
                       plan.items.forEach((it) => cart.add(it.product.slug, it.qty));
+                      trackAnalytics("feeding_plan_added", { source: "barf_calculator" });
                       setAdded(true);
                     }}
                   >

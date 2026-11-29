@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { analyticsItem, ecommercePayload, trackAnalytics } from "@/lib/analytics";
 import type { Product } from "@/lib/catalog";
 
 export type CartLine = { slug: string; qty: number };
@@ -102,6 +103,25 @@ export function CartProvider({ products, children }: { products: Product[]; chil
       count: items.reduce((n, i) => n + i.qty, 0),
       subtotalCzk: items.reduce((n, i) => n + i.qty * i.product.priceCzk, 0),
       ...actions,
+      add(slug, qty = 1) {
+        actions.add(slug, qty);
+        const product = products.find((entry) => entry.slug === slug);
+        if (product && qty > 0) trackAnalytics("add_to_cart", ecommercePayload([analyticsItem(product, qty)]));
+      },
+      setQty(slug, qty) {
+        const existing = read().find((entry) => entry.slug === slug);
+        actions.setQty(slug, qty);
+        const product = products.find((entry) => entry.slug === slug);
+        if (!existing || !product) return;
+        const delta = Math.max(0, qty) - existing.qty;
+        if (delta) trackAnalytics(delta > 0 ? "add_to_cart" : "remove_from_cart", ecommercePayload([analyticsItem(product, Math.abs(delta))]));
+      },
+      remove(slug) {
+        const existing = read().find((entry) => entry.slug === slug);
+        actions.remove(slug);
+        const product = products.find((entry) => entry.slug === slug);
+        if (existing && product) trackAnalytics("remove_from_cart", ecommercePayload([analyticsItem(product, existing.qty)]));
+      },
       ready,
     };
   }, [current, ready, products]);

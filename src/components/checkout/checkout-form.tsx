@@ -3,9 +3,11 @@
 import { Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { clearPlan, planExtras, planValid, useCartPlan } from "@/lib/cart-plan";
 import { loyaltyBalance, previewCoupon, submitOrder, type CheckoutInput, type CouponPreview } from "@/app/(shop)/pokladna/actions";
+import { useAnalyticsEvent } from "@/components/analytics/analytics-event";
+import { analyticsItem, ecommercePayload, purchasePayload, trackAnalytics } from "@/lib/analytics";
 import { useCart } from "@/components/cart/cart-context";
 import { ProductImage } from "@/components/product/product-image";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -68,6 +70,11 @@ export function CheckoutForm({ shipping: SHIPPING, payment: PAYMENT, deliveryDay
   const [kostOpen, setKostOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+
+  const analyticsItems = cart.items.map(({ product, qty }) => analyticsItem(product, qty));
+  const checkoutAnalytics = ecommercePayload(analyticsItems);
+  const checkoutSelections = useRef("");
+  useAnalyticsEvent("begin_checkout", cart.ready && analyticsItems.length && !done ? "checkout" : null, checkoutAnalytics);
 
   if (done) {
     return (
@@ -167,13 +174,22 @@ export function CheckoutForm({ shipping: SHIPPING, payment: PAYMENT, deliveryDay
         note: get("note"),
       },
     };
+    const selections = JSON.stringify([shipping, payment, input.lines]);
+    if (checkoutSelections.current !== selections) {
+      const shippingSent = trackAnalytics("add_shipping_info", { ...checkoutAnalytics, shipping_tier: shipping });
+      const paymentSent = trackAnalytics("add_payment_info", { ...checkoutAnalytics, payment_type: payment });
+      if (shippingSent && paymentSent) checkoutSelections.current = selections;
+    }
     startTransition(async () => {
       const res = await submitOrder(input);
       if (res.ok) {
+        if (res.analyticsOrder) trackAnalytics("purchase", purchasePayload(res.analyticsOrder, analyticsItems));
+        if (res.subscription) trackAnalytics("subscription_started", { interval_days: interval });
         cart.clear();
         clearPlan();
         setDone({ number: res.orderNumber, total: res.totalCzk, points: res.pointsEarned, subscription: res.subscription });
       } else {
+        trackAnalytics("checkout_error", { reason: "order_rejected" });
         setError(res.error);
       }
     });

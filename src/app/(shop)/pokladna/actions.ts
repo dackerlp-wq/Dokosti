@@ -1,5 +1,7 @@
 "use server";
 
+import type { AnalyticsOrder } from "@/lib/analytics";
+
 import type { PlanHandoff } from "@/lib/cart-plan";
 import { productName, type Product } from "@/lib/catalog";
 import { getProduct } from "@/lib/products";
@@ -34,7 +36,7 @@ export type CheckoutInput = {
 };
 
 export type CheckoutResult =
-  | { ok: true; orderNumber: string; totalCzk: number; pointsEarned: number; subscription?: { token: string; nextDate: string } }
+  | { ok: true; orderNumber: string; totalCzk: number; pointsEarned: number; analyticsOrder?: AnalyticsOrder; subscription?: { token: string; nextDate: string } }
   | { ok: false; error: string };
 
 const DB_ERRORS: [string, string][] = [
@@ -184,7 +186,13 @@ export async function submitOrder(input: CheckoutInput): Promise<CheckoutResult>
     }
   }
 
-  return { ok: true, orderNumber: r.order_number, totalCzk: r.total_czk, pointsEarned: r.points_earned, subscription: subscriptionResult };
+  const analyticsOrder = o ? {
+    transaction_id: o.order_number,
+    value: Math.max(0, o.total_czk - o.shipping_czk),
+    shipping: o.shipping_czk,
+    items: o.items.map(({ name, qty, unit_price_czk }) => ({ name, qty, unit_price_czk })),
+  } : undefined;
+  return { ok: true, orderNumber: r.order_number, totalCzk: r.total_czk, pointsEarned: r.points_earned, analyticsOrder, subscription: subscriptionResult };
 }
 
 export type CouponPreview = { ok: true; code: string; discountCzk: number; label: string } | { ok: false; error: string };
