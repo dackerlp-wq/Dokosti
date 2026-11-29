@@ -75,14 +75,14 @@ function GoogleAnalytics({ id, path }: { id: string; path: string }) {
       });
       target.gtag("js", new Date());
       target.gtag("config", id, {
-        send_page_view: false,
         allow_google_signals: false,
         allow_ad_personalization_signals: false,
         page_location: pageLocation,
         page_referrer: pageReferrer,
       });
+      lastAnalyticsPath = path;
     } else {
-      target.gtag("config", id, { update: true, page_location: pageLocation, page_referrer: pageReferrer });
+      target.gtag("config", id, { update: true, send_page_view: false, page_location: pageLocation, page_referrer: pageReferrer });
     }
     if (lastAnalyticsPath !== path && trackAnalytics("page_view")) lastAnalyticsPath = path;
     window.dispatchEvent(new Event(ANALYTICS_READY));
